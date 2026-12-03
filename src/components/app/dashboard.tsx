@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDownLeft, ExternalLink, EyeOff, Plus, Receipt as ReceiptIcon, RefreshCw, Send, Wallet } from "lucide-react";
 import { formatAmount, readPublicAccount, type PublicAccount } from "@/lib/horizon";
-import { PRIVATE_PAYMENTS_WIRED } from "@/lib/private-payments";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { PageHeader } from "@/components/app/page-header";
@@ -38,9 +37,9 @@ export function Dashboard({ address }: { address: string }) {
             <h2 id="private-title" className="sb-section-title flex items-center gap-2"><EyeOff size={18} className="text-mint" aria-hidden /> Private balance</h2>
             <Badge tone="private">Only you can see it</Badge>
           </div>
-          <EmptyState compact icon={<EyeOff size={20} aria-hidden />} title="No private funds yet"
-            action={<Link href="/app/shield" className="sb-btn sb-btn-primary"><Plus size={16} aria-hidden /> Add funds privately</Link>}>
-            {PRIVATE_PAYMENTS_WIRED ? "Move test EURC into the shielded pool to send it privately." : "Move test EURC into the shielded pool to send it privately. Adding funds opens on Stellar Testnet soon."} Adding funds is public; what you do inside the pool is not.
+          <EmptyState compact icon={<EyeOff size={20} aria-hidden />} title="Private balance unavailable"
+            action={<Link href="/app/shield" className="sb-btn sb-btn-secondary"><Plus size={16} aria-hidden /> How adding funds will work</Link>}>
+            This app cannot read your private funds yet. Adding funds will be public on Stellar; payments inside the pool will be private.
           </EmptyState>
         </section>
 
@@ -86,8 +85,8 @@ export function Dashboard({ address }: { address: string }) {
           <h2 id="recent-title" className="sb-section-title">Recent activity</h2>
           <Link href="/app/activity" className="sb-link">All activity</Link>
         </div>
-        <EmptyState compact icon={<ReceiptIcon size={20} aria-hidden />} title="No payments yet">
-          Private payments appear here once Stellar confirms them, never before.
+        <EmptyState compact icon={<ReceiptIcon size={20} aria-hidden />} title="Activity unavailable">
+          This app cannot read private payment history yet. Confirmed payments will appear here when that connection is ready.
         </EmptyState>
       </section>
     </div>

@@ -49,11 +49,11 @@ This repository is the customer app: the public page, the signed-in app, and the
 
 | Area | Status |
 | --- | --- |
-| Public page explaining private payments, what's hidden and what's public | **Live** |
+| Public Home, Personal, Business, Developers and Privacy pages | **Live** |
 | Sign in with a Stellar wallet (SEP-53 message, or a challenge transaction that can never execute) | **Live** |
-| Home, Receive (your address), Activity (empty until payments exist), Privacy & data | **Live**, real session data only |
-| Organisations, team, invitations (flag-gated), saved recipients (flag-gated), profile settings | **Live** |
-| Shield, Send privately, scan, Withdraw, receipts | **Being built (Phase 1).** The Send screen says so and offers no form. |
+| Balance (public funds), Receive (your address), Privacy & data | **Live**, real session and Testnet data only |
+| Organisations, team, invitations, API keys, webhooks, saved recipients and profile settings | **Live** on Testnet; business membership does not authorize payments |
+| Shield, Send privately, scan, Withdraw, receipts | **Being built (Phase 1).** Review screens do not submit a payment. |
 | Passkey onboarding | Phase 1b |
 | Business approvals over private sends | Phase 2 |
 
@@ -73,18 +73,20 @@ The app must say this, and nothing stronger, wherever it talks about privacy. Th
 
 | Route | Who | What it shows |
 | --- | --- | --- |
-| `/` | Everyone | One public page: how a private payment works (shield, send, withdraw), what the network can see, who it's for, principles, questions |
+| `/`, `/send`, `/business`, `/developers`, `/privacy` | Everyone | Public product pages; each has its own metadata and Open Graph image |
 | `/login` | Everyone | Connect a Stellar wallet and sign in |
-| `/app` | Signed in | Your connected wallet address and the status of private payments on Testnet |
+| `/app` | Signed in | Public Testnet balance from Stellar and the current private-rail status |
 | `/app/send` | Signed in | Send privately. Until Phase 1 it states that sending is being built and what will be private and public |
 | `/app/receive` | Signed in | Your Stellar address with copy, and how private receiving will work |
-| `/app/activity` | Signed in | Private payments and receipts, only after the chain confirms them |
-| `/app/business`, `/app/business/[id]` | Signed in | Register a business, organisations you belong to, team and invitations |
+| `/app/activity` | Signed in | Unavailable until private payment history can be verified on this device |
+| `/app/business`, `/app/business/new`, `/app/business/[id]` | Signed in | Create and choose business workspaces, view an overview and manage team access |
+| `/app/business/[id]/developers` | Business owner or admin | Manage API keys and webhooks |
+| `/app/business/[id]/payouts`, `/app/business/[id]/approvals` | Business members | Planned private payouts and approvals; no payment is submitted |
 | `/app/recipients` | Signed in | Saved recipients (address checked against the network, never claimed as ownership) |
 | `/app/privacy` | Signed in | What the pool hides, what stays public, what StealthBridge stores |
-| `/app/settings` | Signed in | Profile preferences (flag-gated) |
+| `/app/settings` | Signed in | Profile preferences and wallet access information |
 
-Main navigation holds only **Home, Send, Receive, Activity** and **Business**. Recipients, Privacy & data and Settings sit under "More". On phones the bottom tab bar shows Home, Send, Receive and Activity.
+Personal navigation holds **Balance, Send, Receive, Activity and Recipients**. Business workspaces have their own Overview, Payouts and Approvals navigation, with team and developer access based on membership. Settings is in the account navigation. The workspace switcher opens personal balance, business applications or a verified organization membership; it does not grant permissions. On phones the bottom tab bar shows Balance, Send, Receive and Activity.
 
 ## Signing in with any Stellar wallet
 
@@ -132,12 +134,12 @@ BFF routes in `src/app/api/`:
 ```text
 src/
   app/
-    page.tsx                public page (components/home.tsx)
+    page.tsx                public home page (components/home.tsx)
+    send/, business/, developers/, privacy/    public product pages
     login/                  wallet sign-in
     app/                    signed-in screens (send, receive, activity, business, recipients, privacy, settings)
     api/                    BFF route handlers
-    design-system.css       tokens and component styles (DESIGN.md)
-    globals.css                  Tailwind 4 @theme tokens and the sb-* component layer
+    globals.css             Tailwind 4 @theme tokens and the sb-* component layer
   components/
     app/                    dashboard, receive, activity, recipients, private-rail-status
     business/               business workspace
@@ -146,7 +148,7 @@ src/
   lib/                      session, BFF signing, validators for backend responses, wallet kit wiring
 tests/
   *.test.mjs                node tests (validators, BFF contracts, navigation, copy rules)
-  browser/*.spec.ts         Playwright (public page, sign-in, app screens, recipients, motion)
+  browser/*.spec.ts         Playwright (public pages, sign-in, app screens, workspaces, motion)
 scripts/                    landing and SEO verification, read-only customer smoke
 ```
 
@@ -176,9 +178,8 @@ All variables are read on the server only.
 | `STEALTHBRIDGE_WEB_SESSION_SECRET` | yes | Signs the challenge and session cookies |
 | `STEALTHBRIDGE_API_URL` | for signed-in screens | Backend base URL |
 | `STEALTHBRIDGE_ACCOUNT_BRIDGE_SECRET` | for signed-in screens | HMAC secret shared with the backend (≥ 32 bytes) |
-| `STEALTHBRIDGE_CUSTOMER_PROFILE_ENABLED` | no | Shows profile settings and a personal greeting |
-| `STEALTHBRIDGE_ACCOUNT_BENEFICIARIES_ENABLED` | no | Enables saved recipients |
-| `STEALTHBRIDGE_TEAM_INVITES_ENABLED` | no | Enables team invitations |
+
+CI and Vercel use `npm ci` against the committed lockfile. Released frontend features have no environment feature flags; the backend remains the authority for available operations.
 
 Never commit `.env` files or secrets.
 
@@ -189,18 +190,18 @@ Never commit `.env` files or secrets.
 | `npm run dev` / `npm run build` / `npm run start` | Develop, build, serve |
 | `npm run typecheck` | TypeScript, no emit |
 | `npm run lint` | ESLint |
-| `npm run test:landing` | Starts the production build and checks the public page, login, and that removed routes return 404 |
-| `node scripts/verify-seo.mjs` | Metadata, sitemap and robots rules |
+| `npm run test:landing` | Starts the production build and checks the public pages, login, redirects, sitemap and removed routes |
+| `npm run test:seo` | Metadata, sitemap and robots rules |
 | `node --test --test-concurrency=1 tests/*.test.mjs` | Unit and contract tests |
-| `npm run test:browser` (`npx playwright test`) | Browser tests on desktop, phone and reduced-motion profiles |
+| `npm run test:browser` | Browser tests on desktop, phone and reduced-motion profiles |
 | `npm run smoke:customer` | Read-only signed-in smoke against a deployment you name |
 
 The full gate, also run in CI: typecheck, lint, build, landing, SEO, node tests, Playwright.
 
 ## Tests
 
-- **Node (34):** response validators for every backend shape, BFF signing and refusal rules, navigation limited to the MVP screens, removed screens stay removed, and customer copy never says payments are public-only or privacy is permanently unavailable.
-- **Playwright (29):** the public page's privacy statements and keyboard-operable questions; removed pages return 404; sign-in with a real Ed25519 key over SEP-53 and over the challenge transaction (forged and cross-origin attempts fail); signed-in screens show only session data; recipients validation; phone layouts without horizontal scroll; reduced motion.
+- **Node:** response validators for backend shapes, BFF signing and refusal rules, navigation, removed screens and customer copy.
+- **Playwright:** public page metadata and privacy statements, keyboard use, signed sessions, app states, workspace switching, phone layouts and reduced motion.
 
 Browser tests mock backend responses with fixtures that live only in tests. No runtime screen uses fake data.
 
