@@ -23,7 +23,7 @@ export default defineConfig({
  projects:[
   {
    name:"chromium-desktop",
-   testMatch:[/public\.spec\.ts/,/app-screens\.spec\.ts/,/business-workspace\.spec\.ts/,/account-access\.spec\.ts/,/wallet-challenge-transaction\.spec\.ts/,/recipients-receive\.spec\.ts/,/motion-regression\.spec\.ts/],
+   testMatch:[/public\.spec\.ts/,/app-screens\.spec\.ts/,/business-workspace\.spec\.ts/,/account-access\.spec\.ts/,/wallet-challenge-transaction\.spec\.ts/,/recipients-receive\.spec\.ts/,/motion-regression\.spec\.ts/,/sessions\.spec\.ts/],
    use:{viewport:{width:1440,height:900}}
   },
   {

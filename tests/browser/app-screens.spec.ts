@@ -118,7 +118,7 @@ test("settings: account, keys, privacy, network, profile and sessions, honestly"
  await expect(page.getByText("Saved",{exact:true})).toBeVisible();
  expect(saved).toEqual({display_name:"Ada L",use_case:"both",residence_country:"NG"});
  await expect(page.getByRole("button",{name:"Sign out on this device"})).toBeVisible();
- await expect(page.getByText(/Signing out everywhere at once is coming/)).toBeVisible();
+ await expect(page.getByRole("button",{name:"Sign out everywhere"})).toBeVisible();
 });
 
 test("signed-in screens fit a phone and keep the tab bar",async({page})=>{
