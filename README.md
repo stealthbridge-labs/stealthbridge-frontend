@@ -51,9 +51,9 @@ This repository is the customer app: the public page, the signed-in app, and the
 | --- | --- |
 | Public page explaining private payments, what's hidden and what's public | **Live** |
 | Sign in with a Stellar wallet (SEP-53 message, or a challenge transaction that can never execute) | **Live** |
-| Home, Receive (your address), Activity (empty until payments exist), Privacy & data | **Live**, real session data only |
-| Organisations, team, invitations (flag-gated), saved recipients (flag-gated), profile settings | **Live** |
-| Shield, Send privately, scan, Withdraw, receipts | **Being built (Phase 1).** The Send screen says so and offers no form. |
+| Balance (public balance from Horizon), Receive (your address), Activity (empty until payments exist), Settings (privacy, keys, sessions) | **Live**, real session data only |
+| Organisations, team, invitations, API keys and webhooks, saved recipients, profile settings | **Live** (the backend reports what is enabled; the frontend has no feature flags) |
+| Shield, Send privately, scan, Withdraw, receipts | **Being built (Phase 1).** The screens validate input and state what is private and public, but the final step stays disabled until the SDK's private module is wired in. |
 | Passkey onboarding | Phase 1b |
 | Business approvals over private sends | Phase 2 |
 
@@ -75,16 +75,16 @@ The app must say this, and nothing stronger, wherever it talks about privacy. Th
 | --- | --- | --- |
 | `/` | Everyone | One public page: how a private payment works (shield, send, withdraw), what the network can see, who it's for, principles, questions |
 | `/login` | Everyone | Connect a Stellar wallet and sign in |
-| `/app` | Signed in | Your connected wallet address and the status of private payments on Testnet |
-| `/app/send` | Signed in | Send privately. Until Phase 1 it states that sending is being built and what will be private and public |
+| `/app` | Signed in | Balance: private (empty until funds are added) and public (read from Stellar Testnet) |
+| `/app/send`, `/app/shield` | Signed in | Send privately and add funds (EURC or USDC): recipient, amount, review of what is private and public. The final step is disabled until the private module is wired in |
 | `/app/receive` | Signed in | Your Stellar address with copy, and how private receiving will work |
 | `/app/activity` | Signed in | Private payments and receipts, only after the chain confirms them |
 | `/app/business`, `/app/business/[id]` | Signed in | Register a business, organisations you belong to, team and invitations |
 | `/app/recipients` | Signed in | Saved recipients (address checked against the network, never claimed as ownership) |
-| `/app/privacy` | Signed in | What the pool hides, what stays public, what StealthBridge stores |
-| `/app/settings` | Signed in | Profile preferences (flag-gated) |
+| `/app/privacy` | Signed in | Redirects to the Privacy section of Settings |
+| `/app/settings` | Signed in | Account, private keys, privacy, network status, profile, sessions |
 
-Main navigation holds only **Home, Send, Receive, Activity** and **Business**. Recipients, Privacy & data and Settings sit under "More". On phones the bottom tab bar shows Home, Send, Receive and Activity.
+The Personal workspace navigation holds only **Balance, Send, Receive, Activity** and Settings. Saved recipients are reached from Send. Once the wallet belongs to a business, a workspace switcher offers Personal and each business (Overview, Payouts, Approvals, Team, Business profile, Developers). On phones the bottom tab bar shows the first four and a More menu.
 
 ## Signing in with any Stellar wallet
 
@@ -167,20 +167,19 @@ npm run dev                                                   # http://localhost
 
 Install a Stellar wallet extension (Freighter, xBull, …), switch it to **Testnet**, fund the account with [Friendbot](https://laboratory.stellar.org/#account-creator?network=test) if you like, and sign in.
 
-## Configuration
+## Configuration and feature flags
 
-All variables are read on the server only.
+The frontend has **no feature flags**: released features are on, and the backend decides what can run (`/api/diagnostics/features`, shown under Settings → Network). Names only below; never commit values.
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `STEALTHBRIDGE_WEB_SESSION_SECRET` | yes | Signs the challenge and session cookies |
-| `STEALTHBRIDGE_API_URL` | for signed-in screens | Backend base URL |
-| `STEALTHBRIDGE_ACCOUNT_BRIDGE_SECRET` | for signed-in screens | HMAC secret shared with the backend (≥ 32 bytes) |
-| `STEALTHBRIDGE_CUSTOMER_PROFILE_ENABLED` | no | Shows profile settings and a personal greeting |
-| `STEALTHBRIDGE_ACCOUNT_BENEFICIARIES_ENABLED` | no | Enables saved recipients |
-| `STEALTHBRIDGE_TEAM_INVITES_ENABLED` | no | Enables team invitations |
+| Variable | Read by | Required | Default | What it gates |
+| --- | --- | --- | --- | --- |
+| `STEALTHBRIDGE_WEB_SESSION_SECRET` | server (`src/lib/wallet-auth.ts`) | yes | none | Signing of the sign-in challenge and session cookies. Without it nobody can sign in |
+| `STEALTHBRIDGE_API_URL` | server (BFF routes, `src/lib/bff.ts`) | no | the production backend | Which backend the BFF calls. Empty string means no backend (used by tests) |
+| `STEALTHBRIDGE_ACCOUNT_BRIDGE_SECRET` | server (BFF routes) | for signed-in data | none | HMAC secret shared with the backend (at least 32 bytes). Without it, account, business, team and recipient screens show an error state |
+| `NODE_ENV` | server (`src/lib/wallet-auth.ts`) | set by Next.js | by command | Marks the session cookie `Secure` in production |
+| `STEALTHBRIDGE_SMOKE_ORIGIN` | `scripts/smoke-customer-journey.mjs` | no | production URL | Which deployment the smoke script visits |
 
-Never commit `.env` files or secrets.
+Code-level switch (not an environment variable): `PRIVATE_PAYMENTS_WIRED` in `src/lib/private-payments.ts` is `false` until the SDK's private module replaces `privateClient()`. While `false`, Add funds, Send and Settings → Private keys show their honest "opens soon" state and the final action stays disabled. The integration step flips it; nothing should flip it before the SDK is wired.
 
 ## Scripts and checks
 
