@@ -51,13 +51,13 @@ This repository is the customer app: the public page, the signed-in app, and the
 | --- | --- |
 | Public page explaining private payments, what's hidden and what's public | **Live** |
 | Sign in with a Stellar wallet (SEP-53 message, or a challenge transaction that can never execute) | **Live** |
-| Balance (public balance from Horizon), Receive (your address), Activity (empty until payments exist), Settings (privacy, keys, sessions) | **Live**, real session data only |
+| Balance (public from Horizon, private from this device's notes), Receive (your address, private address, private receiving), Activity and receipts, Settings (privacy, key backup and restore, sessions) | **Live**, real data only |
 | Organisations, team, invitations, API keys and webhooks, saved recipients, profile settings | **Live** (the backend reports what is enabled; the frontend has no feature flags) |
-| Shield, Send privately, scan, Withdraw, receipts | **Being built (Phase 1).** The screens validate input and state what is private and public, but the final step stays disabled until the SDK's private module is wired in. |
+| Shield, Send privately, scan, Withdraw, receipts (EURC and USDC) | **Live on Testnet** through `@stealthbridge/sdk/private`: proofs are built in the browser, and a receipt appears only after Stellar confirms the transaction. Verified end to end through the app UI (`scripts/testnet-app-e2e.mjs`). |
 | Passkey onboarding | Phase 1b |
 | Business approvals over private sends | Phase 2 |
 
-Everything runs on **Stellar Testnet with test assets.** No real money moves. The shielded pool StealthBridge uses is upstream (Nethermind's Stellar Private Payments), unaudited, with a single-party trusted setup.
+Everything runs on **Stellar Testnet with test assets.** No real money moves. The shielded pools are Nethermind's Stellar Private Payments (upstream's EURC pool, and StealthBridge's own USDC pool running upstream's pool code on upstream's verifier): unaudited, with a small trusted-setup ceremony.
 
 ## What a private payment hides
 
@@ -75,9 +75,9 @@ The app must say this, and nothing stronger, wherever it talks about privacy. Th
 | --- | --- | --- |
 | `/` | Everyone | One public page: how a private payment works (shield, send, withdraw), what the network can see, who it's for, principles, questions |
 | `/login` | Everyone | Connect a Stellar wallet and sign in |
-| `/app` | Signed in | Balance: private (empty until funds are added) and public (read from Stellar Testnet) |
-| `/app/send`, `/app/shield` | Signed in | Send privately and add funds (EURC or USDC): recipient, amount, review of what is private and public. The final step is disabled until the private module is wired in |
-| `/app/receive` | Signed in | Your Stellar address with copy, and how private receiving will work |
+| `/app` | Signed in | Balance: private (after you unlock it on this device) and public (read from Stellar Testnet) |
+| `/app/send`, `/app/shield`, `/app/withdraw` | Signed in | Send privately, add funds, move funds to your public balance (EURC or USDC): review of what is private and public, honest proof progress, receipt after confirmation |
+| `/app/receive` | Signed in | Your Stellar address, your private address, and turning on private receiving (a public registration) |
 | `/app/activity` | Signed in | Private payments and receipts, only after the chain confirms them |
 | `/app/business`, `/app/business/[id]` | Signed in | Register a business, organisations you belong to, team and invitations |
 | `/app/recipients` | Signed in | Saved recipients (address checked against the network, never claimed as ownership) |
@@ -193,6 +193,8 @@ Code-level switch (not an environment variable): `PRIVATE_PAYMENTS_WIRED` in `sr
 | `node --test --test-concurrency=1 tests/*.test.mjs` | Unit and contract tests |
 | `npm run test:browser` (`npx playwright test`) | Browser tests on desktop, phone and reduced-motion profiles |
 | `npm run smoke:customer` | Read-only signed-in smoke against a deployment you name |
+| `node scripts/spp-assets.mjs` | Copies the pinned Stellar Private Payments client and the circuits the app uses into `public/spp/` (checked against `circuits.json`); runs before `dev` and `build` |
+| `node scripts/testnet-app-e2e.mjs` | Shield, private send and withdraw through the app UI on Stellar Testnet against a local production server, with disposable keys in `SENDER_SECRET` and `RECIPIENT_SECRET` (a key stands in for a wallet extension on localhost only) |
 
 The full gate, also run in CI: typecheck, lint, build, landing, SEO, node tests, Playwright.
 
