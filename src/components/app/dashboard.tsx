@@ -50,7 +50,13 @@ export function Dashboard({ address }: { address: string }) {
             <Badge tone="public">Visible on Stellar</Badge>
           </div>
           {load.status === "loading" ? (
-            <div className="grid gap-3" role="status" aria-label="Loading your public balance"><Skeleton h={40} w="45%" /><Skeleton h={18} w="30%" /></div>
+            <ul className="m-0 grid list-none gap-2 p-0" role="status" aria-label="Loading your public balance" data-testid="balance-skeleton">
+              {[0, 1].map((i) => (
+                <li key={i} className="flex items-baseline justify-between gap-4 border-b border-line py-3 last:border-0" aria-hidden>
+                  <Skeleton h={20} w={48} /><Skeleton h={40} w={130} />
+                </li>
+              ))}
+            </ul>
           ) : load.status === "error" ? (
             <ErrorState title="We couldn't read your balance from Stellar." onRetry={retry}>
               {load.timedOut ? "Stellar Testnet didn't answer in time." : "Stellar Testnet may be busy."} Nothing was changed.

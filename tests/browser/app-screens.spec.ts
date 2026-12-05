@@ -9,9 +9,9 @@ test("the Personal workspace holds only its own screens, with Settings at the bo
  await horizon(page,r=>r.fulfill({status:404,json:{}}));
  await page.goto("/app");
  const areas=page.getByRole("navigation",{name:"Product areas"});
- for(const [label,href] of [["Balance","/app"],["Send","/app/send"],["Receive","/app/receive"],["Activity","/app/activity"],["Recipients","/app/recipients"]])
+ for(const [label,href] of [["Balance","/app"],["Send","/app/send"],["Receive","/app/receive"],["Activity","/app/activity"]])
   await expect(areas.getByRole("link",{name:label,exact:true})).toHaveAttribute("href",href);
- await expect(areas.getByRole("link",{name:/Accounts|routes|Privacy/})).toHaveCount(0);
+ await expect(areas.getByRole("link",{name:/Accounts|routes|Privacy|Recipients/})).toHaveCount(0);
  await expect(page.getByRole("navigation",{name:"Account"}).getByRole("link",{name:"Settings"})).toHaveAttribute("href","/app/settings");
  await expect(page.getByRole("heading",{level:1})).toHaveCount(1);
  await expect(page.getByRole("navigation",{name:"Breadcrumb"})).toContainText("Personal");
@@ -130,10 +130,58 @@ test("signed-in screens fit a phone and keep the tab bar",async({page})=>{
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),path).toBeLessThanOrEqual(1);
  }
  await expect(page.getByRole("navigation",{name:"Quick navigation"}).getByRole("link",{name:"Send"})).toBeVisible();
- // The workspace switcher lives in the account sheet on a phone.
+ // With no business on the account the workspace is Personal only; the sheet holds Settings and the way to create a business.
  await page.getByRole("navigation",{name:"Quick navigation"}).getByRole("button",{name:"More"}).click();
  const sheet=page.getByRole("dialog",{name:"Account and workspaces"});
- await expect(sheet.getByRole("button",{name:/Switch workspace/})).toBeVisible();
- await expect(sheet.getByRole("link",{name:"Recipients"})).toBeVisible();
+ await expect(sheet.getByRole("button",{name:/Switch workspace/})).toHaveCount(0);
+ await expect(sheet.getByRole("link",{name:"Create a business"})).toBeVisible();
+ await expect(sheet.getByRole("link",{name:"Recipients"})).toHaveCount(0);
  await expect(sheet.getByRole("link",{name:"Settings"})).toBeVisible();
+});
+
+test("an account with no business is Personal only; saved recipients are reached from Send",async({page})=>{
+ await signIn(page);
+ await horizon(page,r=>r.fulfill({status:404,json:{}}));
+ await page.route("**/api/account/directory",r=>r.fulfill({json:{schema_version:1,network:"testnet",source:"neon-active-memberships",account_address:"x",organizations:[],has_more:false}}));
+ await page.route("**/api/account/business-onboarding",r=>r.fulfill({json:{schema_version:1,network:"testnet",source:"neon-pending-business-applications",account_address:"x",applications:[],has_more:false,organization_verified:false}}));
+ await page.goto("/app");
+ await expect(page.getByRole("button",{name:/Switch workspace/})).toHaveCount(0);
+ await expect(page.locator(".sb-sidebar").getByText("Personal",{exact:true})).toBeVisible();
+ await expect(page.locator(".sb-sidebar").getByRole("link",{name:"Create a business"})).toHaveAttribute("href","/app/business/new");
+ await page.goto("/app/send");
+ await page.getByRole("link",{name:"Saved recipients"}).click();
+ await expect(page).toHaveURL(/\/app\/recipients$/);
+});
+
+test("balance loading resolves into the loaded layout without a jump",async({page})=>{
+ await signIn(page);
+ let release:()=>void=()=>{};
+ const hold=new Promise<void>(r=>{release=r;});
+ await horizon(page,async r=>{await hold;await r.fulfill({json:{balances:[
+  {asset_type:"credit_alphanum4",asset_code:"EURC",asset_issuer:"GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO",balance:"10.0000000"},
+  {asset_type:"native",balance:"5.0000000"}]}});});
+ await page.goto("/app");
+ const panel=page.locator("section[aria-labelledby='public-title']");
+ const skeleton=page.getByTestId("balance-skeleton");
+ await expect(skeleton).toBeVisible();
+ await expect(panel).toHaveAttribute("aria-busy","true");
+ const loadingHeight=(await panel.boundingBox())!.height;
+ release();
+ await expect(skeleton).toHaveCount(0);
+ await expect(panel).toHaveAttribute("aria-busy","false");
+ await expect(panel.getByText("10.00")).toBeVisible();
+ await expect(panel.getByText("5.00")).toBeVisible();
+ expect(Math.abs((await panel.boundingBox())!.height-loadingHeight)).toBeLessThan(24);
+});
+
+test("balance loading ends in an error that can be retried into the loaded state",async({page})=>{
+ await signIn(page);
+ let calls=0;
+ await horizon(page,r=>{calls++;return calls===1?r.abort("failed"):r.fulfill({json:{balances:[{asset_type:"native",balance:"7.0000000"}]}});});
+ await page.goto("/app");
+ await expect(page.getByText("We couldn't read your balance from Stellar.")).toBeVisible();
+ await expect(page.getByTestId("balance-skeleton")).toHaveCount(0);
+ await page.getByRole("button",{name:"Try again"}).click();
+ await expect(page.getByText("7.00")).toBeVisible();
+ await expect(page.getByText("We couldn't read your balance from Stellar.")).toHaveCount(0);
 });

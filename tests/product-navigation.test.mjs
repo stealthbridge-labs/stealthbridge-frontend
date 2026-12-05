@@ -8,7 +8,7 @@ const exists=path=>access(path).then(()=>true,()=>false);
 test("each workspace's navigation holds only its own screens (CLAUDE.md UX rules)",async()=>{
  const shell=await get("src/components/app-shell.tsx");
  const personal=shell.slice(shell.indexOf("const PERSONAL"),shell.indexOf("function businessItems"));
- assert.deepEqual([...personal.matchAll(/href: "([^"]+)"/g)].map(m=>m[1]),["/app","/app/send","/app/receive","/app/activity","/app/recipients"]);
+ assert.deepEqual([...personal.matchAll(/href: "([^"]+)"/g)].map(m=>m[1]),["/app","/app/send","/app/receive","/app/activity"]);
  const business=shell.slice(shell.indexOf("function businessItems"),shell.indexOf("const SETTINGS"));
  for(const label of ["Overview","Payouts","Approvals","Team","Business profile","Developers"])assert.match(business,new RegExp(`label: "${label}"`));
  // Team and Developers are for owners and admins only.

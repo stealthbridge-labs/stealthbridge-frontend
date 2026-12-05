@@ -300,6 +300,7 @@
   .sb-breadcrumb li[aria-current="page"] { color: var(--color-ink); font-weight: 600; }
   .sb-switcher { position: relative; }
   .sb-switcher-button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: var(--radius-md); border: 1px solid var(--color-line); background: rgba(255, 255, 255, 0.03); text-align: left; transition: background-color .18s, border-color .18s; }
+  .sb-switcher-button[data-static]:hover { background: rgba(255, 255, 255, 0.03); border-color: var(--color-line); }
   .sb-switcher-button:hover { background: rgba(255, 255, 255, 0.06); border-color: var(--color-line-strong); }
   .sb-switcher-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: rgba(128, 246, 219, 0.1); color: var(--color-mint); }
   .sb-switcher-menu { position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 6px); display: grid; gap: 2px; padding: 6px; border-radius: var(--radius-md); background: var(--color-surface-2); border: 1px solid var(--color-line-strong); box-shadow: var(--shadow-float); max-height: 60vh; overflow-y: auto; animation: sb-pop 0.18s var(--ease-standard) both; }
