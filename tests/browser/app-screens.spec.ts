@@ -49,15 +49,16 @@ test("balance separates private and public, with loading, empty, error and data 
  await page.reload();
  await expect(page.getByText("1,250.50")).toBeVisible();
  await expect(page.getByText("9,999.00")).toBeVisible();
- await expect(page.getByRole("heading",{name:"No private funds yet"})).toBeVisible();
- await expect(page.getByRole("link",{name:"Add funds privately"})).toHaveAttribute("href","/app/shield");
+ // The private side stays locked until the wallet unlocks it on this device; no balance is invented.
+ await expect(page.getByRole("button",{name:"Unlock private balance"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"No private funds yet"})).toHaveCount(0);
 });
 
-test("send validates, reviews what is private and public, and submits nothing yet",async({page})=>{
+test("send validates, reviews what is private and public, and needs an unlocked balance to approve",async({page})=>{
  const address=await signIn(page);
  await page.goto("/app/send");
  await page.getByRole("button",{name:"Continue"}).click();
- await expect(page.getByText("Enter the recipient's Stellar address.")).toBeVisible();
+ await expect(page.getByText("Enter the recipient's Stellar address or private address.")).toBeVisible();
  await page.getByRole("textbox",{name:"Who are you paying?"}).fill(address);
  await page.getByRole("button",{name:"Continue"}).click();
  await expect(page.getByText("That's your own address.")).toBeVisible();
@@ -68,7 +69,7 @@ test("send validates, reviews what is private and public, and submits nothing ye
  await expect(page.getByRole("heading",{name:"Review your private payment"})).toBeVisible();
  await expect(page.getByText("Only you and the recipient").first()).toBeVisible();
  await expect(page.getByText("Public on Stellar")).toBeVisible();
- await expect(page.getByText(/Nothing has been submitted/)).toBeVisible();
+ await expect(page.getByRole("button",{name:"Unlock private balance"})).toBeVisible();
  await expect(page.getByRole("button",{name:"Approve and send privately"})).toBeDisabled();
 });
 
@@ -79,10 +80,11 @@ test("receive, activity and receipt show real session data and honest empty stat
  await expect(page.locator("code[aria-label='Your Stellar address']")).toHaveText(address);
  await page.getByRole("button",{name:"Copy payment link"}).click();
  expect(await page.evaluate(()=>navigator.clipboard.readText())).toMatch(new RegExp("/app/send\\?to="+address+"$"));
+ await expect(page.getByRole("region",{name:"Receiving privately"}).getByRole("button",{name:"Unlock private balance"})).toBeVisible();
  await page.goto("/app/activity");
- await expect(page.getByRole("heading",{name:"No payments yet"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Unlock private balance"})).toBeVisible();
  await page.goto("/app/activity/unknown");
- await expect(page.getByRole("heading",{name:"We can't find this payment"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Unlock private balance"})).toBeVisible();
  await page.goto("/app/shield");
  await page.getByRole("button",{name:"Continue"}).click();
  await expect(page.getByText("Enter an amount.")).toBeVisible();
@@ -106,11 +108,10 @@ test("settings: account, keys, privacy, network, profile and sessions, honestly"
  for(const h of ["Account","Private keys and recovery","Privacy","Network","Profile","Sessions"])
   await expect(page.getByRole("heading",{level:2,name:h,exact:true})).toBeVisible();
  await expect(page.locator("#account code")).toHaveText(address);
- await expect(page.getByRole("button",{name:"Download backup"})).toBeDisabled();
- await expect(page.getByRole("button",{name:"Remove private keys from this device"})).toBeDisabled();
- await expect(page.locator("#keys")).toContainText("Nothing to back up yet");
- await expect(page.locator("#privacy")).toContainText("Receipt detail");
- await expect(page.locator("#privacy")).toContainText("Coming with private payments");
+ // Keys exist only after the wallet unlocks the private balance on this device.
+ await expect(page.locator("#keys").getByRole("button",{name:"Unlock private balance"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Download backup"})).toHaveCount(0);
+ await expect(page.locator("#privacy").getByRole("link",{name:"Turn it on in Receive"})).toHaveAttribute("href","/app/receive");
  await expect(page.getByText(/Moving money into the pool|adding funds to the pool and taking them out/)).toBeVisible();
  await expect(page.locator("#network")).toContainText("Open on Testnet");
  await expect(page.locator("#network")).toContainText("roughly the last 7 days");

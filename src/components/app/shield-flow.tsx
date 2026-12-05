@@ -7,8 +7,8 @@ import { AssetSelect } from "@/components/ui/asset-select";
 import type { PrivateAsset } from "@/lib/private-payments";
 import { Receipt } from "@/components/ui/receipt";
 import { Stepper } from "@/components/ui/stepper";
-import { RailNotice } from "@/components/app/rail-notice";
 import { shortAddress } from "@/components/app-shell";
+import { ConfirmedReceipt, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
 
 /** Add funds privately (shield): the deposit itself is public; everything after it is private. */
 export function ShieldFlow({ address }: { address: string }) {
@@ -16,6 +16,8 @@ export function ShieldFlow({ address }: { address: string }) {
   const [amount, setAmount] = useState("");
   const [asset, setAsset] = useState<PrivateAsset>("EURC");
   const [touched, setTouched] = useState(false);
+  const { status } = usePrivatePayments();
+  const op = useOperation();
   const error = !amount ? "Enter an amount." : !validAmountInput(amount) ? "Use a positive amount with up to 7 decimals." : "";
   return (
     <section className="sb-panel grid gap-7 md:!p-8" aria-labelledby="shield-step">
@@ -39,10 +41,18 @@ export function ShieldFlow({ address }: { address: string }) {
             { label: "Amount added", value: `${amount} ${asset}`, visibility: "public" },
           ]} />
           <p className="text-[14px] text-ink-2">Adding funds is a public Stellar transaction. Once inside the pool, who you pay and how much stay hidden.</p>
-          <RailNotice action="Adding funds privately" />
+          {status.state !== "ready" ? <UnlockPrivate compact /> : null}
+          {op.receipt ? <ConfirmedReceipt receipt={op.receipt} /> : null}
+          <OperationProgress event={op.progress} />
+          {op.error ? <p className="sb-field-error m-0" role="alert">{op.error}</p> : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <button type="button" className="sb-btn sb-btn-ghost" onClick={() => setStep(0)}><ArrowLeft size={16} aria-hidden /> Back</button>
-            <button type="button" className="sb-btn sb-btn-primary" disabled><ShieldCheck size={16} aria-hidden /> Approve in your wallet</button>
+            <button type="button" className="sb-btn sb-btn-ghost" onClick={() => { op.reset(); setStep(0); }} disabled={op.busy}><ArrowLeft size={16} aria-hidden /> Back</button>
+            {op.receipt ? null : (
+              <button type="button" className="sb-btn sb-btn-primary" disabled={status.state !== "ready" || op.busy} aria-busy={op.busy}
+                onClick={() => void op.run((c, onProgress) => c.shield(asset, amount, { onProgress }))}>
+                <ShieldCheck size={16} aria-hidden /> Approve in your wallet
+              </button>
+            )}
           </div>
         </div>
       )}
