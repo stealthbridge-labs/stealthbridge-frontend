@@ -69,7 +69,7 @@ function Keys() {
   return (
     <Section id="keys" Icon={KeyRound} title="Private keys and recovery">
       <p className="sb-body">Your private keys let you see and spend what you hold in the shielded pool. They stay on this device; StealthBridge never has them.</p>
-      <dl className="sb-details !mt-0"><dt>Last backed up</dt><dd className="text-ink-2">Never</dd></dl>
+      <dl className="sb-details !mt-0"><dt>Last backed up</dt><dd className="text-ink-2">{PRIVATE_PAYMENTS_WIRED ? "Never" : "Nothing to back up yet"}</dd></dl>
       <div className="flex flex-wrap gap-3">
         <button type="button" className="sb-btn sb-btn-secondary" disabled aria-describedby="keys-note"><Download size={16} aria-hidden /> Download backup</button>
         <button type="button" className="sb-btn sb-btn-secondary" disabled aria-describedby="keys-note"><Upload size={16} aria-hidden /> Restore from backup</button>
@@ -98,7 +98,7 @@ function Privacy() {
       </div>
       <div className="grid gap-2">
         <strong>Receipt detail</strong>
-        <p className="text-[15px] text-ink-2">Choose what a receipt you share shows: the amount and recipient, or the amount only.</p>
+        <p className="text-[15px] text-ink-2">Coming with private payments. Receipts you share will let you choose whether they show the amount and recipient, or the amount only.</p>
       </div>
       {!PRIVATE_PAYMENTS_WIRED ? <p id="registry-note" className="sb-alert" data-tone="warning" role="note">These open with private payments on Stellar Testnet.</p> : null}
     </Section>
@@ -255,7 +255,7 @@ function Sessions() {
 export function Settings({ address }: { address: string }) {
   return (
     <div className="sb-page sb-narrow !max-w-[860px]">
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings" description="Your wallet, private keys, privacy choices, network and sessions." />
       <nav aria-label="Settings sections" className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
         {[["account", "Account"], ["keys", "Private keys"], ["privacy", "Privacy"], ["network", "Network"], ["profile", "Profile"], ["sessions", "Sessions"]].map(([id, label]) => (
           <a key={id} href={`#${id}`} className="flex min-h-11 items-center text-ink-2 hover:text-ink">{label}</a>

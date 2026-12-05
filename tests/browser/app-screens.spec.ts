@@ -108,6 +108,9 @@ test("settings: account, keys, privacy, network, profile and sessions, honestly"
  await expect(page.locator("#account code")).toHaveText(address);
  await expect(page.getByRole("button",{name:"Download backup"})).toBeDisabled();
  await expect(page.getByRole("button",{name:"Remove private keys from this device"})).toBeDisabled();
+ await expect(page.locator("#keys")).toContainText("Nothing to back up yet");
+ await expect(page.locator("#privacy")).toContainText("Receipt detail");
+ await expect(page.locator("#privacy")).toContainText("Coming with private payments");
  await expect(page.getByText(/Moving money into the pool|adding funds to the pool and taking them out/)).toBeVisible();
  await expect(page.locator("#network")).toContainText("Open on Testnet");
  await expect(page.locator("#network")).toContainText("roughly the last 7 days");
