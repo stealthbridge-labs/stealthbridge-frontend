@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDownLeft, ExternalLink, EyeOff, Plus, Receipt as ReceiptIcon, RefreshCw, Send, Wallet } from "lucide-react";
 import { formatAmount, readPublicAccount, type PublicAccount } from "@/lib/horizon";
+import { sortBalances } from "@/lib/assets";
 import { PRIVATE_PAYMENTS_WIRED } from "@/lib/private-payments";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
@@ -40,7 +41,7 @@ export function Dashboard({ address }: { address: string }) {
           </div>
           <EmptyState compact icon={<EyeOff size={20} aria-hidden />} title="No private funds yet"
             action={<Link href="/app/shield" className="sb-btn sb-btn-primary"><Plus size={16} aria-hidden /> Add funds privately</Link>}>
-            {PRIVATE_PAYMENTS_WIRED ? "Move test EURC into the shielded pool to send it privately." : "Move test EURC into the shielded pool to send it privately. Adding funds opens on Stellar Testnet soon."} Adding funds is public; what you do inside the pool is not.
+            {PRIVATE_PAYMENTS_WIRED ? "Move test EURC or USDC into the shielded pool to send it privately." : "Move test EURC or USDC into the shielded pool to send it privately. Adding funds opens on Stellar Testnet soon."} Adding funds is public; what you do inside the pool is not.
           </EmptyState>
         </section>
 
@@ -71,7 +72,7 @@ export function Dashboard({ address }: { address: string }) {
             </EmptyState>
           ) : (
             <ul className="m-0 grid list-none gap-2 p-0">
-              {load.account.balances.map((b) => (
+              {sortBalances(load.account.balances).map((b) => (
                 <li key={`${b.code}:${b.issuer ?? ""}`} className="flex items-baseline justify-between gap-4 border-b border-line py-3 last:border-0">
                   <span className="text-ink-2">{b.code}</span>
                   <span className="sb-amount sb-amount-lg">{formatAmount(b.amount)}</span>

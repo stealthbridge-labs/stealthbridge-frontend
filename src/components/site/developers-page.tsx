@@ -17,7 +17,7 @@ const HERO_SNIPPET = [
 
 const QUICKSTART = `import { AssetAmount, canonicalStellarAccountAddress } from "@stealthbridge/sdk";
 
-// Testnet EURC, the asset of the first private pool.
+// Testnet EURC; USDC has its own pool.
 const EURC = {
   network: "testnet",
   kind: "stellar-classic",

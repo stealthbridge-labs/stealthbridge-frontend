@@ -5,6 +5,8 @@ import { canonicalStellarAccountAddress } from "@/lib/stellar-address";
 import { validAmountInput } from "@/lib/amount-input";
 import { AddressInput } from "@/components/ui/address-field";
 import { AmountInput } from "@/components/ui/amount-input";
+import { AssetSelect } from "@/components/ui/asset-select";
+import type { PrivateAsset } from "@/lib/private-payments";
 import { Receipt } from "@/components/ui/receipt";
 import { Stepper } from "@/components/ui/stepper";
 import { RailNotice } from "@/components/app/rail-notice";
@@ -20,6 +22,7 @@ export function SendFlow({ address, initialTo = "" }: { address: string; initial
   const [step, setStep] = useState(0);
   const [to, setTo] = useState(initialTo);
   const [amount, setAmount] = useState("");
+  const [asset, setAsset] = useState<PrivateAsset>("EURC");
   const [touched, setTouched] = useState(false);
   const recipient = useMemo(() => canonicalStellarAccountAddress(to), [to]);
   const recipientError = !to ? "Enter the recipient's Stellar address." : !recipient ? "That isn't a valid Stellar account address (G…)." : recipient === address ? "That's your own address." : "";
@@ -47,23 +50,26 @@ export function SendFlow({ address, initialTo = "" }: { address: string; initial
             </p>
           </div>
         ) : step === 1 ? (
+          <div className="grid gap-5">
+          <AssetSelect value={asset} onChange={setAsset} />
           <div className="sb-field">
             <label id="send-step" htmlFor="amount" className="sb-label">How much?</label>
-            <AmountInput id="amount" value={amount} onChange={setAmount} asset="EURC" invalid={touched && !!amountError} describedBy="amount-hint" />
+            <AmountInput id="amount" value={amount} onChange={setAmount} asset={asset} invalid={touched && !!amountError} describedBy="amount-hint" />
             <p id="amount-hint" className={touched && amountError ? "sb-field-error" : "sb-field-hint"}>
               {touched && amountError ? amountError : "Paid from your private balance. The amount stays hidden on the ledger."}
             </p>
+          </div>
           </div>
         ) : (
           <div className="grid gap-5">
             <h2 id="send-step" className="sb-h3">Review your private payment</h2>
             <div>
               <span className="text-[14px] text-ink-2">You send</span>
-              <p className="sb-amount sb-amount-lg mt-1">{amount} <span className="text-[18px] text-ink-2">EURC</span></p>
+              <p className="sb-amount sb-amount-lg mt-1">{amount} <span className="text-[18px] text-ink-2">{asset}</span></p>
             </div>
             <Receipt rows={[
               { label: "To", value: <span className="sb-mono">{shortAddress(recipient ?? "")}</span>, visibility: "private" },
-              { label: "Amount", value: `${amount} EURC`, visibility: "private" },
+              { label: "Amount", value: `${amount} ${asset}`, visibility: "private" },
               { label: "From your address", value: <span className="sb-mono">{shortAddress(address)}</span>, visibility: "public" },
             ]} />
             <p className="text-[14px] text-ink-2">Anyone can see that your address made a private payment, and when. Not to whom, and not how much.</p>
