@@ -25,6 +25,12 @@ export type PrivateAsset = "EURC" | "USDC";
 export const TESTNET_RPC_URL = "https://soroban-testnet.stellar.org";
 export const TESTNET_HORIZON_URL = "https://horizon-testnet.stellar.org";
 export const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
+/**
+ * History service (upstream SPP bootnode) for pool history older than the
+ * RPC's ~7-day window. Set at build time; unset means RPC only, and a device
+ * that needs older history gets HISTORY_UNAVAILABLE. See stealthbridge-backend/indexer.
+ */
+export const BOOTNODE_URL = process.env.NEXT_PUBLIC_STEALTHBRIDGE_BOOTNODE_URL?.trim() || undefined;
 /** Where scripts/spp-assets.mjs puts the upstream client. */
 export const SPP_BASE = "/spp/";
 
@@ -66,6 +72,7 @@ export function privateClient(): Promise<AppPrivateClient> {
       pools: { EURC: sdk.TESTNET_POOLS.EURC, USDC: sdk.TESTNET_POOLS.USDC },
       circuitsBaseUrl: new URL(`${SPP_BASE}dist/circuits/`, location.href).href,
       circuitLock,
+      ...(BOOTNODE_URL ? { bootnodeUrl: BOOTNODE_URL } : {}),
       loadUpstream: () => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ upstreamUrl),
     });
   })();
@@ -87,6 +94,7 @@ export function privateErrorMessage(e: unknown): string {
     case "KEYS_MISSING": return "Unlock your private balance first.";
     case "INVALID_INPUT": return message ?? "Check the details and try again.";
     case "MAINNET_BLOCKED": return "Private payments run on Stellar Testnet only.";
+    case "HISTORY_UNAVAILABLE": return "This device needs older payment history to catch up, and the history service isn't available right now. Nothing was sent. Try again later.";
     default: return "Something went wrong. Nothing was sent.";
   }
 }

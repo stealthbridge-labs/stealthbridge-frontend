@@ -177,9 +177,9 @@ The frontend has **no feature flags**: released features are on, and the backend
 | `STEALTHBRIDGE_API_URL` | server (BFF routes, `src/lib/bff.ts`) | no | the production backend | Which backend the BFF calls. Empty string means no backend (used by tests) |
 | `STEALTHBRIDGE_ACCOUNT_BRIDGE_SECRET` | server (BFF routes) | for signed-in data | none | HMAC secret shared with the backend (at least 32 bytes). Without it, account, business, team and recipient screens show an error state |
 | `NODE_ENV` | server (`src/lib/wallet-auth.ts`) | set by Next.js | by command | Marks the session cookie `Secure` in production |
+| `NEXT_PUBLIC_STEALTHBRIDGE_BOOTNODE_URL` | browser, inlined at build (`src/lib/private-payments.ts`) | for new devices once pool history is older than ~7 days | none (RPC only) | The history service (upstream SPP bootnode, `stealthbridge-backend/indexer`) the private client uses for ledgers the public RPC no longer keeps. It sees the visitor's IP and timing, never keys or notes. Without it a device that must rebuild older history gets "history service isn't available" and nothing is sent |
 | `STEALTHBRIDGE_SMOKE_ORIGIN` | `scripts/smoke-customer-journey.mjs` | no | production URL | Which deployment the smoke script visits |
 
-Code-level switch (not an environment variable): `PRIVATE_PAYMENTS_WIRED` in `src/lib/private-payments.ts` is `false` until the SDK's private module replaces `privateClient()`. While `false`, Add funds, Send and Settings → Private keys show their honest "opens soon" state and the final action stays disabled. The integration step flips it; nothing should flip it before the SDK is wired.
 
 ## Scripts and checks
 

@@ -43,3 +43,18 @@ test("no screen still claims private payments are not open", async () => {
     assert.doesNotMatch(await read(f), /opens on Stellar Testnet soon|when private payments open|RailNotice/, f);
   }
 });
+
+test("every SDK error code has its own plain message", async () => {
+  const dts = await readFile(new URL("../node_modules/@stealthbridge/sdk/dist/private/types.d.ts", import.meta.url), "utf8");
+  const union = dts.slice(dts.indexOf("export type PrivateErrorCode ="), dts.indexOf(";", dts.indexOf("export type PrivateErrorCode =")));
+  const codes = [...union.matchAll(/"([A-Z_]+)"/g)].map((m) => m[1]);
+  assert.ok(codes.includes("HISTORY_UNAVAILABLE"), "SDK with the history error");
+  const src = await read("src/lib/private-payments.ts");
+  for (const code of codes) assert.match(src, new RegExp(`case "${code}": return `), code);
+});
+
+test("the history service URL is a build-time setting passed to the SDK", async () => {
+  const src = await read("src/lib/private-payments.ts");
+  assert.match(src, /process\.env\.NEXT_PUBLIC_STEALTHBRIDGE_BOOTNODE_URL/);
+  assert.match(src, /bootnodeUrl: BOOTNODE_URL/);
+});
