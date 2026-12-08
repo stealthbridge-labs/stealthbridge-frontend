@@ -88,7 +88,7 @@ The Personal workspace navigation holds only **Balance, Send, Receive, Activity*
 
 ## Signing in with any Stellar wallet
 
-The login screen opens the [Stellar Wallets Kit](https://stellarwalletskit.dev) modal (`@creit-tech/stellar-wallets-kit` 2.8.0) with these modules enabled: Freighter, xBull, Albedo, LOBSTR, Rabet, Hana, Klever, OneKey, Bitget, Fordefi, CactusLink, D'CENT, Scopuly and Ghostsig. MetaMask's Stellar snap is left out until an upstream packaging bug is fixed. WalletConnect mobile wallets, Ledger and Trezor join in Phase 1, when wallet code moves behind the SDK's signer interface.
+The login screen opens the [Stellar Wallets Kit](https://stellarwalletskit.dev) modal (`@creit-tech/stellar-wallets-kit` 2.8.0) with these modules enabled: Varial (formerly Freighter), xBull, Albedo, LOBSTR, Rabet, Hana, Klever, OneKey, Bitget, Fordefi, CactusLink, D'CENT, Scopuly and Ghostsig. MetaMask's Stellar snap is left out until an upstream packaging bug is fixed. HOT, Ledger, Trezor and WalletConnect mobile wallets are not offered yet: the SDK supports them, and they join when the login moves onto the SDK's wallet list (Trezor and WalletConnect also need app identity settings).
 
 Proving you control the account, without moving money:
 
@@ -96,6 +96,21 @@ Proving you control the account, without moving money:
 2. If the wallet supports **SEP-53** message signing, it signs that message.
 3. If it doesn't (some hardware and WalletConnect wallets), it signs a **challenge transaction** instead: source is your own account with sequence number 0, so the network always rejects it; its only operation is a `manage_data` entry inside the five-minute window. It can never execute or charge a fee.
 4. `POST /api/auth/verify` checks the signature against the account key and sets a **two-hour session** in an HTTP-only, `SameSite=Strict`, secure cookie (`sb_user_session`). Cross-origin requests are refused.
+
+### Wallet matrix (Testnet)
+
+What each wallet has done in the app, through its real extension and popups. Automated runs use `scripts/wallets/wallet-e2e.mjs` (Playwright Chromium, unpacked extension, disposable account, production build on `localhost` with Document-Isolation-Policy). "Manual" rows wait for a person to run the checklist in the workspace `PROGRESS.md`.
+
+| Wallet | Sign in | Private keys from | Add funds | Send privately | Move to public | Receive | How verified |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Varial 5.53.1 | yes | wallet message (SEP-53) | yes `5e4c61c7…` | yes `b213379d…` | yes `4fa15c55…` | yes (fresh browser) | automated, 2026-12-07/08 |
+| xBull 1.40.0 | yes | wallet message (SEP-53) | yes `c0ae0440…` | yes `db1ad08d…` (fresh browser) | yes `2a5023b2…` | not run | automated, 2026-12-07/08 |
+| LOBSTR (extension) | not run | expected: wallet message | not run | not run | not run | not run | manual |
+| Albedo | not run | expected: device key (no SEP-53) | not run | not run | not run | not run | manual |
+| Hana, Rabet | not run | Hana: wallet message; Rabet: device key (expected) | not run | not run | not run | not run | manual |
+| WalletConnect (LOBSTR mobile), HOT, Ledger, Trezor | not offered yet | | | | | | see above |
+
+Fresh-browser runs need pool history older than the RPC's ~7 days, so they used the history service (`NEXT_PUBLIC_STEALTHBRIDGE_BOOTNODE_URL`, `stealthbridge-backend/indexer`). Funds are Testnet USDC; the Testnet DEX has no EURC path to buy test funds from.
 
 ## How the app talks to the backend
 
@@ -178,6 +193,7 @@ The frontend has **no feature flags**: released features are on, and the backend
 | `STEALTHBRIDGE_ACCOUNT_BRIDGE_SECRET` | server (BFF routes) | for signed-in data | none | HMAC secret shared with the backend (at least 32 bytes). Without it, account, business, team and recipient screens show an error state |
 | `NODE_ENV` | server (`src/lib/wallet-auth.ts`) | set by Next.js | by command | Marks the session cookie `Secure` in production |
 | `NEXT_PUBLIC_STEALTHBRIDGE_BOOTNODE_URL` | browser, inlined at build (`src/lib/private-payments.ts`) | for new devices once pool history is older than ~7 days | none (RPC only) | The history service (upstream SPP bootnode, `stealthbridge-backend/indexer`) the private client uses for ledgers the public RPC no longer keeps. It sees the visitor's IP and timing, never keys or notes. Without it a device that must rebuild older history gets "history service isn't available" and nothing is sent |
+| `DEBUG_POPUPS`, `DEBUG_DIR`, `HEADED` | `scripts/wallets/wallet-e2e.mjs` | no | off; OS temp folder; headless | Log each wallet popup's buttons and save screenshots (to `DEBUG_DIR`) when a step fails; `HEADED=1` shows the browser |
 | `STEALTHBRIDGE_SMOKE_ORIGIN` | `scripts/smoke-customer-journey.mjs` | no | production URL | Which deployment the smoke script visits |
 
 
@@ -194,6 +210,7 @@ The frontend has **no feature flags**: released features are on, and the backend
 | `npm run test:browser` (`npx playwright test`) | Browser tests on desktop, phone and reduced-motion profiles |
 | `npm run smoke:customer` | Read-only signed-in smoke against a deployment you name |
 | `node scripts/spp-assets.mjs` | Copies the pinned Stellar Private Payments client and the circuits the app uses into `public/spp/` (checked against `circuits.json`); runs before `dev` and `build` |
+| `node scripts/wallets/wallet-e2e.mjs --wallet varial\|xbull --ext <unpacked extension> --accounts <accounts.json>` | A private payment through the app with a **real wallet extension** and its own popups: connect, unlock, register, shield, send, withdraw, scan (`--steps`). Accounts are disposable Testnet keys (`scripts/wallets/accounts.mjs` makes and funds them); never use a real wallet. Needs `npm run start` on `localhost:3200` |
 | `node scripts/testnet-app-e2e.mjs` | Shield, private send and withdraw through the app UI on Stellar Testnet against a local production server, with disposable keys in `SENDER_SECRET` and `RECIPIENT_SECRET` (a key stands in for a wallet extension on localhost only) |
 
 The full gate, also run in CI: typecheck, lint, build, landing, SEO, node tests, Playwright.
