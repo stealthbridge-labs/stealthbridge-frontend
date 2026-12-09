@@ -11,6 +11,7 @@ import { Receipt } from "@/components/ui/receipt";
 import { Stepper } from "@/components/ui/stepper";
 import { shortAddress } from "@/components/app-shell";
 import { ConfirmedReceipt, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
+import { HideSenderToggle, RelayFallback, isRelayFailure, useHideSender } from "@/components/app/hide-sender";
 
 /** A private address as the SDK formats it: `sbz1:<note key hex>:<encryption key hex>`. */
 const SHIELDED = /^sbz1:[0-9a-f]{64}:[0-9a-f]{64,4096}$/;
@@ -30,9 +31,11 @@ export function SendFlow({ address, initialTo = "" }: { address: string; initial
   const [touched, setTouched] = useState(false);
   const { status } = usePrivatePayments();
   const op = useOperation();
+  const [hideSender, setHideSender] = useHideSender();
   const recipient = useMemo(() => canonicalStellarAccountAddress(to) ?? (SHIELDED.test(to) ? to : null), [to]);
   const recipientError = !to ? "Enter the recipient's Stellar address or private address." : !recipient ? "Enter a Stellar account (G…) or a private address (sbz1:…)." : recipient === address ? "That's your own address." : "";
   const amountError = !amount ? "Enter an amount." : !validAmountInput(amount) ? "Use a positive amount with up to 7 decimals." : "";
+  const send = (hide: boolean) => void op.run((c, onProgress) => c.sendPrivately(recipient ?? "", asset, amount, { onProgress, hideSender: hide }));
 
   function next() {
     setTouched(true);
@@ -76,13 +79,21 @@ export function SendFlow({ address, initialTo = "" }: { address: string; initial
             <Receipt rows={[
               { label: "To", value: <span className="sb-mono">{recipient?.startsWith("sbz1:") ? `${recipient.slice(0, 14)}…` : shortAddress(recipient ?? "")}</span>, visibility: "private" },
               { label: "Amount", value: `${amount} ${asset}`, visibility: "private" },
-              { label: "From your address", value: <span className="sb-mono">{shortAddress(address)}</span>, visibility: "public" },
+              hideSender
+                ? { label: "Shown on Stellar as the sender", value: "A shared StealthBridge relay address, not yours", visibility: "public" }
+                : { label: "From your address", value: <span className="sb-mono">{shortAddress(address)}</span>, visibility: "public" },
             ]} />
-            <p className="text-[14px] text-ink-2">Anyone can see that your address made a private payment, and when. Not to whom, and not how much.</p>
+            <HideSenderToggle checked={hideSender} onChange={(v) => { op.reset(); setHideSender(v); }} disabled={op.busy || !!op.receipt} />
+            <p className="text-[14px] text-ink-2" data-testid="send-visibility">
+              {hideSender
+                ? "A shared StealthBridge relay address will appear on Stellar, not yours. Anyone can see that a private payment was made, and when. Not by whom, to whom, or how much. The relay sees this payment's transaction, not who you paid or how much."
+                : "Anyone can see that your address made a private payment, and when. Not to whom, and not how much."}
+            </p>
             {status.state !== "ready" ? <UnlockPrivate compact /> : null}
             {op.receipt ? <ConfirmedReceipt receipt={op.receipt} /> : null}
             <OperationProgress event={op.progress} />
             {op.error ? <p className="sb-field-error m-0" role="alert">{op.error}</p> : null}
+            {isRelayFailure(op.errorCode) ? <RelayFallback busy={op.busy} onSendFromOwnAddress={() => { setHideSender(false); send(false); }} /> : null}
           </div>
         )}
         </div>
@@ -94,7 +105,7 @@ export function SendFlow({ address, initialTo = "" }: { address: string; initial
             <button type="submit" className="sb-btn sb-btn-primary">Continue <ArrowRight size={16} aria-hidden /></button>
           ) : op.receipt ? null : (
             <button type="button" className="sb-btn sb-btn-primary" disabled={status.state !== "ready" || op.busy} aria-busy={op.busy} aria-describedby="send-step"
-              onClick={() => void op.run((c, onProgress) => c.sendPrivately(recipient ?? "", asset, amount, { onProgress }))}>
+              onClick={() => send(hideSender)}>
               <Send size={16} aria-hidden /> Approve and send privately
             </button>
           )}

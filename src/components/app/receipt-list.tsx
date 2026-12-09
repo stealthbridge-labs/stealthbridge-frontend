@@ -26,6 +26,7 @@ export function ReceiptList({ receipts }: { receipts: readonly Receipt[] }) {
             </span>
             <span className="flex items-center gap-3">
               {r.kind === "register" ? null : <span className="sb-amount">{r.amount} {r.asset}</span>}
+              {r.senderHidden ? <Badge tone="private">Sender hidden</Badge> : null}
               <Badge tone={r.kind === "shield" || r.kind === "withdraw" || r.kind === "register" ? "public" : "private"}>
                 {r.kind === "shield" || r.kind === "withdraw" || r.kind === "register" ? "Public step" : "Private"}
               </Badge>

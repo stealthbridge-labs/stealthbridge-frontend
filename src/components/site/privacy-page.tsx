@@ -17,7 +17,7 @@ const STEPS = [
   { Icon: ArrowDownToLine, title: "Deposit: public", body: "Moving EURC or USDC into the pool is an ordinary Stellar transaction. Anyone can see your account and the amount." },
   { Icon: EyeOff, title: "Inside the pool: hidden", body: "A private payment records a proof and some scrambled data. It doesn't show who receives it or how much." },
   { Icon: ArrowUpFromLine, title: "Withdraw: public", body: "Taking money out to a Stellar address shows that address and the amount." },
-  { Icon: Send, title: "Who submitted it: public, for now", body: "The address that submits a private payment to Stellar pays the network fee, so it is visible. Paying fees without revealing it comes later." },
+  { Icon: Send, title: "Who submitted it: a shared relay address, if you choose", body: "The address that submits a private payment to Stellar is visible. With Hide my address (on by default for sending and moving to public), a shared StealthBridge relay address submits it and pays the fee, so your address isn't shown. The relay sees that transaction and your session, never your keys, who you paid or how much. Adding funds always comes from your own address." },
 ];
 
 const STRONGER = [

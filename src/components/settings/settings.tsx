@@ -10,6 +10,7 @@ import { loadFeatureStatus, type FeatureStatus } from "@/lib/features";
 import Link from "next/link";
 import { privateErrorMessage } from "@/lib/private-payments";
 import { UnlockPrivate, usePrivatePayments } from "@/components/app/private-provider";
+import { HideSenderToggle, setHideSenderDefault, useHideSender } from "@/components/app/hide-sender";
 import { disconnectStellarWallet } from "@/lib/stellar-wallets";
 import { forgetWallet, recallWallet, type WalletMemory } from "@/lib/wallet-memory";
 
@@ -148,14 +149,23 @@ function Keys() {
   );
 }
 
+function HideSenderDefault() {
+  const [on, setOn] = useHideSender();
+  return <HideSenderToggle checked={on} onChange={(v) => { setOn(v); setHideSenderDefault(v); }} />;
+}
+
 function Privacy() {
   return (
     <Section id="privacy" Icon={EyeOff} title="Privacy">
       <ul className="sb-check-list">
         <li><strong>Hidden by the shielded pool:</strong> who receives a payment and how much it is.</li>
-        <li><strong>Public on Stellar:</strong> adding funds to the pool and taking them out, with the account and amount, and that your address made a private payment, and when. With few people using the pool, timing and amounts can link payments.</li>
+        <li><strong>Public on Stellar:</strong> adding funds to the pool and taking them out, with the account and amount, and that a private payment was made, and when. With Hide my address on, a shared StealthBridge relay address appears as the sender instead of yours; with it off, your address does. With few people using the pool, timing and amounts can link payments.</li>
         <li><strong>Stored by StealthBridge:</strong> your wallet address, display name, saved recipients and business records. Never your keys or your private payments.</li>
       </ul>
+      <div className="grid gap-2 border-t border-line pt-5">
+        <HideSenderDefault />
+        <p className="text-[14px] text-ink-2">Used for Send privately and Move to public. Adding funds always comes from your own address. The relay sees the transactions it submits and that they came from your session, never your keys, who you paid or how much.</p>
+      </div>
       <div className="grid gap-2 border-t border-line pt-5">
         <strong>Private receiving with your Stellar address</strong>
         <p className="text-[15px] text-ink-2">Lets people pay you privately using just your Stellar address. It publishes, on Stellar, that your address can receive private payments, and your private receiving key. It doesn&apos;t reveal any payment. <Link href="/app/receive" className="sb-link">Turn it on in Receive</Link>.</p>

@@ -13,7 +13,7 @@ const STEPS = [
 ] as const;
 
 const RECIPIENT_SEES = ["The amount and the stablecoin", "That it arrived in their private balance", "A receipt on their device of what was private and what was public"];
-const PUBLIC_SEES = ["That your address made a private payment, and when", "Your deposit into the pool and its amount", "Their withdrawal and its amount, if they withdraw"];
+const PUBLIC_SEES = ["That a private payment was made, and when (with Hide my address on, a shared relay address appears instead of yours)", "Your deposit into the pool and its amount", "Their withdrawal and its amount, if they withdraw"];
 const PUBLIC_DOESNT = ["Who you paid", "How much you sent them"];
 
 const WALLETS = ["Varial (formerly Freighter)", "xBull", "LOBSTR", "Albedo", "Hana", "Rabet", "Klever", "Bitget", "OneKey and D'CENT hardware wallets"];

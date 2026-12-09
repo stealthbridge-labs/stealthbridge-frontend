@@ -7,8 +7,8 @@ import {signIn} from "./instruction-auth-helper";
  * client is exercised on Testnet by the SDK's browser harness and the
  * contracts' spp_e2e.sh; here we check what the app shows and when.
  */
-async function withFakeClient(page:Page,opts:{sendFails?:boolean}={}){
- await page.addInitScript(({sendFails})=>{
+async function withFakeClient(page:Page,opts:{sendFails?:boolean;relayFails?:boolean}={}){
+ await page.addInitScript(({sendFails,relayFails})=>{
   const receipts:unknown[]=[];
   const priv={EURC:"0"};
   const wait=(ms:number)=>new Promise(r=>setTimeout(r,ms));
@@ -30,11 +30,17 @@ async function withFakeClient(page:Page,opts:{sendFails?:boolean}={}){
     o.onProgress?.({stage:"awaiting-confirmation",txHash:"ab".repeat(32)});await wait(300);
     priv.EURC=amount;const r=receipt("shield",asset,amount,"ab".repeat(32));receipts.unshift(r);return r;
    },
-   async sendPrivately(){if(sendFails)throw Object.assign(new Error("not registered"),{code:"INVALID_INPUT",message:"That account has not published a private address. Ask for their private address (sbz1:…)."});throw new Error("unexpected");},
+   async sendPrivately(_to:string,asset:string,amount:string,o:{hideSender?:boolean}={}){
+    if(sendFails)throw Object.assign(new Error("not registered"),{code:"INVALID_INPUT",message:"That account has not published a private address. Ask for their private address (sbz1:…)."});
+    w.__calls.push(o.hideSender?"send:hidden":"send:own");
+    if(o.hideSender&&relayFails)throw Object.assign(new Error("relay down"),{code:"RELAY_UNAVAILABLE"});
+    const r={...receipt("private-send",asset,amount,"cd".repeat(32)),...(o.hideSender?{senderHidden:{submittedBy:"GRELAY"}}:{})};
+    receipts.unshift(r);return r;
+   },
    async getShieldedAddress(){return {value:"sbz1:"+"a".repeat(64)+":"+"b".repeat(128),owner:"",registered:false};},
    async lastBackupAt(){return null;},
   };
- },{sendFails:!!opts.sendFails});
+ },{sendFails:!!opts.sendFails,relayFails:!!opts.relayFails});
 }
 
 test("balance stays locked until the wallet unlocks it, then shows the pool balance",async({page})=>{
@@ -100,4 +106,49 @@ test("app pages send the prover isolation header, public pages don't",async({pag
  expect(app.headers()["cross-origin-opener-policy"]).toBeUndefined();
  const home=await page.request.get("/");
  expect(home.headers()["document-isolation-policy"]).toBeUndefined();
+});
+
+async function toReview(page:Page){
+ await page.goto("/app/send");
+ await page.getByRole("textbox",{name:"Who are you paying?"}).fill("GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
+ await page.getByRole("button",{name:"Continue"}).click();
+ await page.getByRole("textbox",{name:"How much?"}).fill("1");
+ await page.getByRole("button",{name:"Continue"}).click();
+ await page.getByRole("button",{name:"Unlock private balance"}).click();
+}
+const calls=(page:Page)=>page.evaluate(()=>(window as unknown as {__calls:string[]}).__calls.filter((c)=>c.startsWith("send:")));
+
+test("Hide my address is on by default and the review says plainly who is visible",async({page})=>{
+ await withFakeClient(page);
+ await signIn(page);
+ await toReview(page);
+ await expect(page.getByRole("checkbox",{name:/Hide my address/})).toBeChecked();
+ await expect(page.getByTestId("send-visibility")).toContainText("A shared StealthBridge relay address will appear on Stellar, not yours.");
+ await page.getByRole("checkbox",{name:/Hide my address/}).uncheck();
+ await expect(page.getByTestId("send-visibility")).toContainText("Anyone can see that your address made a private payment");
+});
+
+test("a hidden send gives a receipt marked sender hidden",async({page})=>{
+ await withFakeClient(page);
+ await signIn(page);
+ await toReview(page);
+ await page.getByRole("button",{name:"Approve and send privately"}).click();
+ await expect(page.getByTestId("confirmed-receipt")).toBeVisible();
+ expect(await calls(page)).toEqual(["send:hidden"]);
+ await page.getByRole("navigation",{name:"Product areas"}).getByRole("link",{name:"Activity"}).click();
+ await expect(page.getByTestId("receipt-list")).toContainText("Sender hidden");
+});
+
+test("if the relay is unavailable the app asks before sending from your own address",async({page})=>{
+ await withFakeClient(page,{relayFails:true});
+ await signIn(page);
+ await toReview(page);
+ await page.getByRole("button",{name:"Approve and send privately"}).click();
+ const prompt=page.getByTestId("relay-fallback");
+ await expect(prompt).toContainText("Send from your own address instead (visible on Stellar)?");
+ await expect(page.getByTestId("confirmed-receipt")).toHaveCount(0);
+ expect(await calls(page)).toEqual(["send:hidden"]); // nothing retried silently
+ await prompt.getByRole("button",{name:"Send from my address"}).click();
+ await expect(page.getByTestId("confirmed-receipt")).toBeVisible();
+ expect(await calls(page)).toEqual(["send:hidden","send:own"]);
 });

@@ -67,7 +67,7 @@ const BUILT_ON = [
 
 const FAQ = [
   ["Is this real money?", "No. StealthBridge runs on Stellar Testnet with test assets. The shielded pool it uses is unaudited, so real money stays off until audits and release checks pass."],
-  ["What exactly is private?", "Inside the shielded pool, who receives a payment and how much it is. Adding funds to the pool and taking them out are public, and so is the fact that your address made a private payment. With few people using the pool, timing and amounts can still link payments."],
+  ["What exactly is private?", "Inside the shielded pool, who receives a payment and how much it is. Adding funds to the pool and taking them out are public, and so is the address that submits a private payment: a shared StealthBridge relay address when Hide my address is on (the default), otherwise yours. With few people using the pool, timing and amounts can still link payments."],
   ["Which wallets work?", "Any Stellar wallet through Stellar Wallets Kit. Some wallets can't sign the message used to create your private keys; the app tells you what works with yours and offers a device key instead."],
   ["Can StealthBridge see my payments?", "No. Your keys, private notes and proofs never leave your device. Our servers keep your profile and saved recipients, not your payments."],
   ["Which stablecoins?", "EURC and USDC, each with its own private pool on Stellar Testnet."],

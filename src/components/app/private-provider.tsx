@@ -128,7 +128,7 @@ export function OperationProgress({ event }: { event: ProgressEvent | null }) {
   );
 }
 
-type OpState = { progress: ProgressEvent | null; receipt: Receipt | null; error: string | null; busy: boolean };
+type OpState = { progress: ProgressEvent | null; receipt: Receipt | null; error: string | null; errorCode: string | null; busy: boolean };
 
 /**
  * Runs one private operation with progress. The receipt only exists after
@@ -137,21 +137,21 @@ type OpState = { progress: ProgressEvent | null; receipt: Receipt | null; error:
  */
 export function useOperation() {
   const { client, refresh, exclusive } = usePrivatePayments();
-  const [op, setOp] = useState<OpState>({ progress: null, receipt: null, error: null, busy: false });
+  const [op, setOp] = useState<OpState>({ progress: null, receipt: null, error: null, errorCode: null, busy: false });
   const run = useCallback(async (go: (c: AppPrivateClient, onProgress: (e: ProgressEvent) => void) => Promise<Receipt>) => {
-    setOp({ progress: { stage: "preparing" }, receipt: null, error: null, busy: true });
+    setOp({ progress: { stage: "preparing" }, receipt: null, error: null, errorCode: null, busy: true });
     try {
       const c = client();
       const receipt = await exclusive(() => go(c, (e) => setOp((o) => ({ ...o, progress: e }))));
-      setOp({ progress: null, receipt, error: null, busy: false });
+      setOp({ progress: null, receipt, error: null, errorCode: null, busy: false });
       void refresh();
     } catch (e) {
       // For support: the SDK's code and message (never keys or notes).
       console.error("private operation failed", (e as { code?: string })?.code, (e as Error)?.message, (e as { cause?: unknown })?.cause);
-      setOp({ progress: null, receipt: null, error: privateErrorMessage(e), busy: false });
+      setOp({ progress: null, receipt: null, error: privateErrorMessage(e), errorCode: (e as { code?: string })?.code ?? null, busy: false });
     }
   }, [client, refresh, exclusive]);
-  const reset = useCallback(() => setOp({ progress: null, receipt: null, error: null, busy: false }), []);
+  const reset = useCallback(() => setOp({ progress: null, receipt: null, error: null, errorCode: null, busy: false }), []);
   return { ...op, run, reset };
 }
 

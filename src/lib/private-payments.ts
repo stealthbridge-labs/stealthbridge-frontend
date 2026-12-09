@@ -31,6 +31,8 @@ export const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
  * that needs older history gets HISTORY_UNAVAILABLE. See stealthbridge-backend/indexer.
  */
 export const BOOTNODE_URL = process.env.NEXT_PUBLIC_STEALTHBRIDGE_BOOTNODE_URL?.trim() || undefined;
+/** The hidden-sender relay (BFF route for the backend's /v1/relay/private). */
+export const RELAY_URL = "/api/relay/private";
 /** Where scripts/spp-assets.mjs puts the upstream client. */
 export const SPP_BASE = "/spp/";
 
@@ -73,6 +75,7 @@ export function privateClient(): Promise<AppPrivateClient> {
       circuitsBaseUrl: new URL(`${SPP_BASE}dist/circuits/`, location.href).href,
       circuitLock,
       ...(BOOTNODE_URL ? { bootnodeUrl: BOOTNODE_URL } : {}),
+      relayUrl: RELAY_URL,
       loadUpstream: () => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ upstreamUrl),
     });
   })();
@@ -94,6 +97,9 @@ export function privateErrorMessage(e: unknown): string {
     case "KEYS_MISSING": return "Unlock your private balance first.";
     case "INVALID_INPUT": return message ?? "Check the details and try again.";
     case "MAINNET_BLOCKED": return "Private payments run on Stellar Testnet only.";
+    case "RELAY_UNAVAILABLE": return "The relay that hides your address isn't available right now. Nothing was sent.";
+    case "RELAY_REFUSED": return "The relay that hides your address refused this payment. Nothing was sent.";
+    case "RELAY_RATE_LIMITED": return "The relay that hides your address is busy or at its limit. Nothing was sent. Try again later.";
     case "HISTORY_UNAVAILABLE": return "This device needs older payment history to catch up, and the history service isn't available right now. Nothing was sent. Try again later.";
     default: return "Something went wrong. Nothing was sent.";
   }
