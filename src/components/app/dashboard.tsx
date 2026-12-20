@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, ExternalLink, EyeOff, Plus, Receipt as ReceiptIcon, RefreshCw, Send, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ExternalLink, EyeOff, Landmark, Plus, Receipt as ReceiptIcon, RefreshCw, Send, Wallet } from "lucide-react";
 import { formatAmount, readPublicAccount, type PublicAccount } from "@/lib/horizon";
 import { PRIVATE_ASSETS, sortBalances } from "@/lib/assets";
 import { PrivateUnavailable, UnlockPrivate, usePrivatePayments } from "@/components/app/private-provider";
@@ -94,6 +94,7 @@ export function Dashboard({ address }: { address: string }) {
       <div className="flex flex-wrap gap-3">
         <Link href="/app/send" className="sb-btn sb-btn-secondary"><Send size={16} aria-hidden /> Send privately</Link>
         <Link href="/app/receive" className="sb-btn sb-btn-secondary"><ArrowDownLeft size={16} aria-hidden /> Receive</Link>
+        <Link href="/app/cash" className="sb-btn sb-btn-ghost"><Landmark size={16} aria-hidden /> Cash in and out</Link>
       </div>
 
       <section className="sb-panel sb-card-flush" aria-labelledby="recent-title">

@@ -106,7 +106,7 @@ const unlock=async(page:Page)=>{
 test("locked: every personal screen is free of engineering detail",async({page})=>{
  test.setTimeout(120_000);
  const address=await setup(page);
- for(const path of ["/app","/app/send","/app/shield","/app/withdraw","/app/receive","/app/activity","/app/recipients","/app/move",
+ for(const path of ["/app","/app/send","/app/shield","/app/withdraw","/app/cash","/app/receive","/app/activity","/app/recipients","/app/move",
   "/app/settings","/app/settings/security","/app/settings/privacy","/app/settings/sessions","/app/passkey/new","/app/business/new"]){
   await page.goto(path);
   await clean(page,address,path);

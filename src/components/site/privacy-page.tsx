@@ -171,7 +171,7 @@ export function PrivacyPage() {
             </div>
             <div data-reveal className="sb-panel grid content-start gap-4 !p-8">
               <div className="flex items-center justify-between gap-3"><h2 className="sb-h3">What cash-out partners see</h2><Landmark size={22} className="text-public" aria-hidden /></div>
-              <p className="text-[15px] text-ink-2">When cash-out to local currency arrives, it will go through regulated Stellar partners. They verify identity, so they see who is cashing out and how much. StealthBridge gives you privacy from the public, not from regulated partners.</p>
+              <p className="text-[15px] text-ink-2">Cash in and cash out go through Stellar partners, for now a test partner with no real money. Partners verify identity, so they see who you are and how much. The payment between you and the partner is public. StealthBridge gives you privacy from the public, not from regulated partners.</p>
             </div>
           </div>
         </section>

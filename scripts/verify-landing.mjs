@@ -31,7 +31,7 @@ try{
  }
  assert.ok(ready,"Server failed to start: "+logs);
  await expectPage("/",["StealthBridge","Move value.","Not exposure.","Hidden by the shielded pool","Public on Stellar","Live on Stellar Testnet. No real money.","href=\"/app\"","href=\"/send\"","href=\"/business\"","href=\"/developers\"","href=\"/privacy\""]);
- await expectPage("/send",["StealthBridge Send","Close to home.","Across borders.","Recipient hidden","Amount hidden","Varial (formerly Freighter)","Coming next","EURC","USDC"]);
+ await expectPage("/send",["StealthBridge Send","Close to home.","Across borders.","Recipient hidden","Amount hidden","Varial (formerly Freighter)","Test partner on Testnet","EURC","USDC"]);
  await expectPage("/business",["StealthBridge Business","Create a business workspace","Live on Testnet","Coming next","Team and roles","API keys and webhooks","Private payouts and approvals"]);
  await expectPage("/developers",["Build private","stablecoin payments.","npm i @stealthbridge/sdk","canonicalStellarAccountAddress","stealthbridge-contracts","Apache-2.0","https://www.npmjs.com/package/@stealthbridge/sdk"]);
  await expectPage("/privacy",["What the ledger sees.","Stellar Private Payments","unaudited developer preview","Deposit","Withdraw"]);

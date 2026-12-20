@@ -200,6 +200,8 @@ export function privateErrorMessage(e: unknown): string {
     case "HISTORY_UNAVAILABLE": return "This device needs older payment history to catch up, and the history service isn't available right now. Nothing was sent. Try again later.";
     case "ARTIFACT_MISMATCH": return "The private payment engine this page received isn't the version we checked, so it wasn't started. Nothing was signed or sent. Reload the page. If this happens again, don't pay from this device or network for now.";
     case "POOL_CODE_MISMATCH": return "The private pool on Stellar isn't running the version we checked, so private payments are stopped here. Nothing was sent. Try again later.";
+    case "ANCHOR_UNAVAILABLE": return `${message ?? "The partner isn't available."} No payment was sent by this step. Try again in a moment.`;
+    case "ANCHOR_UNTRUSTED": return "The partner's answer failed a safety check, so we stopped. Nothing was signed or paid.";
     case "PASSKEY_UNAVAILABLE": return "Your passkey couldn't be used here. This browser or device may not support passkeys, or the passkey didn't confirm it was you. Nothing was sent. You can use a Stellar wallet instead.";
     case "PASSKEY_REJECTED": return "The passkey prompt was closed or declined. Nothing was sent. Try again when you're ready.";
     case "BACKUP_REQUIRED": return "Save the encrypted backup of your private keys first. Without it, losing this device would lose your private balance.";
