@@ -169,6 +169,9 @@ export function PrivacyPage() {
         </section>
 
         <Faq items={FAQ} />
+        <div className="sb-container">
+              <Link href="/docs#privacy" className="sb-link min-h-11">Read the payment guides</Link>
+        </div>
         <ClosingCta kicker="Stellar Testnet" title={<>Privacy you can check.<br />On a ledger anyone can read.</>} href="/app" label="Open the app" />
       </SiteShell>
     </div>
