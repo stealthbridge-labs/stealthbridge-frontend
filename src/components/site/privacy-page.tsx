@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, ArrowUpRight, EyeOff, Landmark, Send, Users } from "lucide-react";
 import { SiteShell } from "@/components/site/site-shell";
 import { ClosingCta, Faq, PageHero, SectionHead } from "@/components/site/parts";
+import { PoolSizeTable } from "@/components/pool-sizes";
 import { RELAY_NOTE } from "@/lib/relay-note";
 import { DURATION, EASE, heroIntro, playOnce, revealOnScroll, usePageMotion } from "@/lib/motion";
 
@@ -152,6 +153,13 @@ export function PrivacyPage() {
                 </article>
               ))}
             </div>
+          </div>
+        </section>
+
+        <section className="sb-section pt-0" aria-labelledby="pools-title" id="pools">
+          <div className="sb-container">
+            <SectionHead id="pools-title" kicker="Pool size" title="How much there is to hide among." lead="The number of deposits in each private pool on Stellar Testnet, counted from public data." />
+            <PoolSizeTable />
           </div>
         </section>
 

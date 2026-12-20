@@ -199,6 +199,7 @@ The frontend has **no feature flags**: released features are on, and the backend
 | `NEXT_PUBLIC_SDK_VERSION` | browser, set by `next.config.ts` from the `@stealthbridge/sdk` dependency | never set by hand | the pinned SDK version | Sent with privacy-safe error reports. |
 | `DEBUG_POPUPS`, `DEBUG_DIR`, `HEADED` | `scripts/wallets/wallet-e2e.mjs` | no | off; OS temp folder; headless | Log each wallet popup's buttons and save screenshots (to `DEBUG_DIR`) when a step fails; `HEADED=1` shows the browser |
 | `STEALTHBRIDGE_SMOKE_ORIGIN` | `scripts/smoke-customer-journey.mjs` | no | production URL | Which deployment the smoke script visits |
+| `LIVE_BASE` | `scripts/live-business-flow.mjs`, `scripts/wallets/live-run.mjs` | no | production URL | Which deployment the on-demand live flows use |
 | `LIVE_CHECK_DIR` | `scripts/live-browser-check.mjs` | no | `live-check` | Where the live-site Chromium check (CI workflow `live-browser-check.yml`) writes its screenshots and `result.json` |
 
 CI and Vercel install with `npm ci` against the committed lockfile.
@@ -217,6 +218,7 @@ CI and Vercel install with `npm ci` against the committed lockfile.
 | `npm run test:browser` (`npx playwright test`) | Browser tests on desktop, phone and reduced-motion profiles |
 | `npm run smoke:customer` | Read-only signed-in smoke against a deployment you name |
 | `node scripts/spp-assets.mjs` | Copies the pinned Stellar Private Payments client and the circuits the app uses into `public/spp/` (checked against `circuits.json`); runs before `dev` and `build` |
+| `live-browser-check.yml`, started by hand with `flow: business` or `flow: wallets` | From a GitHub runner against the live site, with throwaway Testnet accounts: the Business workspace end to end, or a private payment with the real Varial and xBull extensions, checking on Horizon that a relay account submitted it |
 | `node scripts/wallets/wallet-e2e.mjs --wallet varial\|xbull --ext <unpacked extension> --accounts <accounts.json>` | A private payment through the app with a **real wallet extension** and its own popups: connect, unlock, register, shield, send, withdraw, scan (`--steps`). Accounts are disposable Testnet keys (`scripts/wallets/accounts.mjs` makes and funds them); never use a real wallet. Needs `npm run start` on `localhost:3200` |
 | `node scripts/testnet-app-e2e.mjs` | Shield, private send and withdraw through the app UI on Stellar Testnet against a local production server, with disposable keys in `SENDER_SECRET` and `RECIPIENT_SECRET` (a key stands in for a wallet extension on localhost only) |
 

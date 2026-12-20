@@ -4,6 +4,7 @@ import { ArrowUpRight, Loader2, RefreshCw } from "lucide-react";
 import { SiteShell } from "@/components/site/site-shell";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { overallState, runChecks, STATE_LABEL, type CheckResult, type CheckState } from "@/lib/status";
+import { ReportProblem } from "@/components/report-problem";
 import { INCIDENTS_URL } from "@/lib/site-links";
 
 const TONE: Record<CheckState, BadgeTone> = { operational: "private", degraded: "public", down: "failed", unknown: "neutral" };
@@ -102,6 +103,11 @@ export function StatusPage() {
               Incident history <ArrowUpRight size={14} aria-hidden /><span className="sb-sr-only">(opens in a new tab)</span>
             </a>
           </p>
+        </section>
+
+        <section aria-labelledby="report" className="sb-panel grid gap-3">
+          <h2 id="report" className="sb-h3 m-0">Report a problem</h2>
+          <ReportProblem />
         </section>
       </div>
     </SiteShell>

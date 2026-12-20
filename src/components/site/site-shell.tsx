@@ -5,7 +5,7 @@ import { ArrowUpRight, Github, Menu, X } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { GITHUB_ORG, NPM_PACKAGE_URL, ROADMAP_URL, SECURITY_REPORT_URL } from "@/lib/site-links";
 
-export type SitePage = "home" | "send" | "business" | "developers" | "privacy" | "status" | "docs" | "login";
+export type SitePage = "home" | "send" | "business" | "developers" | "privacy" | "status" | "proof" | "docs" | "login";
 
 const NAV: { href: string; label: string; page: SitePage }[] = [
   { href: "/send", label: "Personal", page: "send" },
@@ -108,6 +108,8 @@ export function SiteFooter() {
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className="flex min-h-11 items-center hover:text-ink">{n.label}</Link>
           ))}
+          <Link href="/docs" className="flex min-h-11 items-center hover:text-ink">Docs</Link>
+          <Link href="/proof" className="flex min-h-11 items-center hover:text-ink">Proof</Link>
           <Link href="/status" className="flex min-h-11 items-center hover:text-ink">Status</Link>
           <Link href="/login" className="flex min-h-11 items-center hover:text-ink">Sign in</Link>
         </nav>

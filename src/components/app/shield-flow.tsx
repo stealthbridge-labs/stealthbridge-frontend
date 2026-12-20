@@ -11,6 +11,7 @@ import { Stepper } from "@/components/ui/stepper";
 import { shortAddress } from "@/components/app-shell";
 import { ConfirmedReceipt, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
 import { DAILY_LIMIT_TEXT } from "@/lib/passkey-account";
+import { PoolSizeNote } from "@/components/pool-sizes";
 import { RELAY_NOTE } from "@/lib/relay-note";
 
 /** Add funds privately (shield): the deposit itself is public; everything after it is private. */
@@ -30,6 +31,7 @@ export function ShieldFlow({ address }: { address: string }) {
       {step === 0 ? (
         <Form className="grid gap-6" noValidate onSubmit={(e) => { e.preventDefault(); setTouched(true); if (!error) { setTouched(false); setStep(1); } }}>
           <AssetSelect value={asset} onChange={setAsset} />
+          <PoolSizeNote asset={asset} />
           <div className="sb-field">
             <label id="shield-step" htmlFor="shield-amount" className="sb-label">How much test {asset} do you want to make private?</label>
             <AmountInput id="shield-amount" value={amount} onChange={setAmount} asset={asset} invalid={touched && !!error} describedBy="shield-hint" />

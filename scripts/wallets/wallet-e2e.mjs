@@ -34,6 +34,7 @@ const ctx = await chromium.launchPersistentContext("", {
   args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
 });
 const results = [];
+const violations = [];
 const record = (step, ok, detail) => { results.push({ step, ok, detail }); console.log(`${ok ? "ok  " : "FAIL"} ${step}${detail ? ` ${detail}` : ""}`); };
 
 try {
@@ -52,6 +53,9 @@ try {
   });
 
   const page = await ctx.newPage();
+  // The strict Content-Security-Policy must hold with a real wallet: any refused script or connection fails the run.
+  await page.exposeFunction("__cspViolation", (v) => { violations.push(v); console.error(`  [csp] ${v}`); });
+  await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => window.__cspViolation(`${e.effectiveDirective} ${e.blockedURI} (${e.sourceFile || "page"})`)));
   page.on("console", (m) => { if (m.type() === "error") console.error(`  [app] ${m.text().slice(0, 240)}`); });
 
   // Connect and sign in.
@@ -79,7 +83,8 @@ try {
   };
   const unlock = async () => {
     const button = page.getByRole("button", { name: "Unlock private balance" }).first();
-    if (!(await button.isVisible().catch(() => false))) return true;
+    // Every screen in STEPS needs an unlocked balance, and a page load locks it again.
+    if (!(await button.waitFor({ timeout: 15_000 }).then(() => true, () => false))) return "ok";
     await button.click();
     const err = page.getByTestId("unlock-private").getByRole("alert");
     const r = await Promise.race([
@@ -140,6 +145,8 @@ try {
   }
   await Promise.allSettled(popups);
 } finally {
+  record("strict content policy", violations.length === 0, violations[0]);
+  if (results.some((r) => !r.ok)) process.exitCode = 1;
   console.log(JSON.stringify({ wallet: WALLET, address: account.address, results }));
   await ctx.close();
 }

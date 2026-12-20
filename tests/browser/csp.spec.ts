@@ -30,7 +30,7 @@ function directives(policy:string){
 
 test("every page sends a strict policy with a fresh nonce",async({page})=>{
  const nonces=new Set<string>();
- for(const path of ["/","/send","/business","/developers","/privacy","/status","/login"]){
+ for(const path of ["/","/send","/business","/developers","/privacy","/status","/proof","/docs","/login"]){
   const res=await page.goto(path);
   const policy=res?.headers()["content-security-policy"]??"";
   const d=directives(policy);
@@ -50,7 +50,7 @@ test("every page sends a strict policy with a fresh nonce",async({page})=>{
   expect(inline.length,path).toBeGreaterThan(0);
   for(const n of inline)expect(`'nonce-${n}'`,path).toBe(nonce);
  }
- expect(nonces.size).toBe(7);
+ expect(nonces.size).toBe(9);
 });
 
 test("the policy is enforced: an inline script without the nonce and an inline event handler are refused and reported",async({page})=>{
@@ -87,7 +87,7 @@ test("/app keeps Document-Isolation-Policy alongside the policy; /spp/ files get
 
 test("no violation on the public pages, /status and the sign-in page with the wallet picker open",async({page})=>{
  const violations=await watchViolations(page);
- for(const path of ["/","/send","/business","/developers","/privacy"]){
+ for(const path of ["/","/send","/business","/developers","/privacy","/proof","/docs"]){
   await page.goto(path);
   await page.waitForLoadState("networkidle");
  }

@@ -29,6 +29,8 @@ const MESSAGES = {
   RELAY_REFUSED: "The relay that hides the sender address refused the transaction.",
   RELAY_RATE_LIMITED: "The relay that hides the sender address was busy or at its limit.",
   RELAY_TOKENS_EMPTY: "The device had no relay tokens left.",
+  ANCHOR_UNAVAILABLE: "The cash-in and cash-out partner didn't answer.",
+  ANCHOR_UNTRUSTED: "The cash-in and cash-out partner's answer failed a check.",
   UNKNOWN: "A private payment step failed with an unrecognised error.",
 } as const;
 export type ReportCode = keyof typeof MESSAGES;
@@ -87,9 +89,14 @@ export function reportingEnabled(): boolean {
   return localHost(location.hostname) ? window.__stealthbridgeReportErrors === true : true;
 }
 
+let last: ReportCode | null = null;
+/** The last failure on this page, so "Report a problem" can name it. */
+export const lastErrorCode = (): ReportCode | null => last;
+
 /** At most once per code per page load. Never throws, never waits. */
 export function reportClientError(error: unknown): void {
   try {
+    last = buildErrorReport(error, { pathname: "/", userAgent: "" })?.code ?? last;
     if (!reportingEnabled()) return;
     const report = buildErrorReport(error, {
       pathname: location.pathname, userAgent: navigator.userAgent,

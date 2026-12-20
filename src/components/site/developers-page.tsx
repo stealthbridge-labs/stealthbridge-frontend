@@ -188,7 +188,7 @@ export function DevelopersPage() {
               <div data-reveal className="sb-panel grid content-start gap-3 !p-7">
                 <Webhook size={20} className="text-mint" aria-hidden />
                 <h3 className="sb-h3 !text-[20px]">Webhooks</h3>
-                <p className="text-[15px] text-ink-2">Register an HTTPS endpoint and receive a signing secret, shown once. Events are delivered once private payouts go live.</p>
+                <p className="text-[15px] text-ink-2">Register an HTTPS endpoint and receive a signing secret, shown once. Payout events are signed and sent to it, and you can send a test event.</p>
               </div>
             </div>
             <p data-reveal className="mt-6"><Link href="/app/business/new" className="sb-link">Create a business workspace <ArrowRight size={15} aria-hidden /></Link></p>
@@ -214,6 +214,7 @@ export function DevelopersPage() {
               ))}
             </ul>
             <p data-reveal className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+              <Link href="/docs#developers" className="sb-link">Developer docs <ArrowRight size={15} aria-hidden /></Link>
               <a href={ROADMAP_URL} target="_blank" rel="noreferrer" className="sb-link"><MapIcon size={15} aria-hidden /> Roadmap <ArrowUpRight size={14} aria-hidden /></a>
             </p>
           </div>
