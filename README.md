@@ -217,6 +217,7 @@ CI and Vercel install with `npm ci` against the committed lockfile.
 | `npm run test:browser` (`npx playwright test`) | Browser tests on desktop, phone and reduced-motion profiles |
 | `npm run smoke:customer` | Read-only signed-in smoke against a deployment you name |
 | `node scripts/spp-assets.mjs` | Copies the pinned Stellar Private Payments client and the circuits the app uses into `public/spp/` (checked against `circuits.json`); runs before `dev` and `build` |
+| `live-browser-check.yml`, started by hand with `flow: business` or `flow: wallets` | From a GitHub runner against the live site, with throwaway Testnet accounts: the Business workspace end to end, or a private payment with the real Varial and xBull extensions, checking on Horizon that a relay account submitted it |
 | `node scripts/wallets/wallet-e2e.mjs --wallet varial\|xbull --ext <unpacked extension> --accounts <accounts.json>` | A private payment through the app with a **real wallet extension** and its own popups: connect, unlock, register, shield, send, withdraw, scan (`--steps`). Accounts are disposable Testnet keys (`scripts/wallets/accounts.mjs` makes and funds them); never use a real wallet. Needs `npm run start` on `localhost:3200` |
 | `node scripts/testnet-app-e2e.mjs` | Shield, private send and withdraw through the app UI on Stellar Testnet against a local production server, with disposable keys in `SENDER_SECRET` and `RECIPIENT_SECRET` (a key stands in for a wallet extension on localhost only) |
 

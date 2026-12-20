@@ -30,7 +30,7 @@ function directives(policy:string){
 
 test("every page sends a strict policy with a fresh nonce",async({page})=>{
  const nonces=new Set<string>();
- for(const path of ["/","/send","/business","/developers","/privacy","/status","/login"]){
+ for(const path of ["/","/send","/business","/developers","/privacy","/status","/proof","/docs","/login"]){
   const res=await page.goto(path);
   const policy=res?.headers()["content-security-policy"]??"";
   const d=directives(policy);
@@ -50,7 +50,7 @@ test("every page sends a strict policy with a fresh nonce",async({page})=>{
   expect(inline.length,path).toBeGreaterThan(0);
   for(const n of inline)expect(`'nonce-${n}'`,path).toBe(nonce);
  }
- expect(nonces.size).toBe(7);
+ expect(nonces.size).toBe(9);
 });
 
 test("the policy is enforced: an inline script without the nonce and an inline event handler are refused and reported",async({page})=>{
@@ -87,7 +87,7 @@ test("/app keeps Document-Isolation-Policy alongside the policy; /spp/ files get
 
 test("no violation on the public pages, /status and the sign-in page with the wallet picker open",async({page})=>{
  const violations=await watchViolations(page);
- for(const path of ["/","/send","/business","/developers","/privacy"]){
+ for(const path of ["/","/send","/business","/developers","/privacy","/proof","/docs/privacy"]){
   await page.goto(path);
   await page.waitForLoadState("networkidle");
  }
@@ -176,4 +176,27 @@ test("Unlock starts the real client from checked copies in memory, with no polic
  await expect(page.getByText(/Stellar Testnet didn't answer|Something went wrong/).first()).toBeVisible({timeout:60_000});
  expect(fromServer).toEqual([]);
  expect(await violations()).toEqual([]);
+});
+
+test("a swapped engine file is refused before the wallet is asked to sign",async({page})=>{
+ test.setTimeout(90_000);
+ await page.route("https://*.stellar.org/**",(r)=>r.abort());
+ const address=await signIn(page);
+ let asked=0;
+ await page.exposeFunction("__walletAsked",()=>{asked++;});
+ await page.addInitScript((address)=>{
+  const w=window as unknown as Record<string,unknown>&{__walletAsked:()=>void};
+  const ask=async()=>{w.__walletAsked();throw Error("not used");};
+  w.__stealthbridgeTestSigner={address,signMessage:ask,signTransaction:ask,signAuthEntry:ask};
+ },address);
+ let swapped=0;
+ await page.route("**/spp/dist/stellar_private_payments_web.js",async(route)=>{
+  const res=await route.fetch();swapped++;
+  await route.fulfill({response:res,body:await res.text()+"\n// changed\n"});
+ });
+ await page.goto("/app");
+ await page.getByRole("button",{name:"Unlock private balance"}).first().click();
+ await expect(page.getByText(/isn't the version we checked, so it wasn't started/).first()).toBeVisible({timeout:60_000});
+ expect(swapped).toBeGreaterThan(0);
+ expect(asked).toBe(0);
 });

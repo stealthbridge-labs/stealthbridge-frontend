@@ -72,7 +72,7 @@ export function CreateBusiness() {
   }
   return (
     <div className="sb-page sb-narrow">
-      <PageHeader title="Create a business" description="A workspace for your team: roles, invitations, API keys and webhooks. Private payouts come next." />
+      <PageHeader title="Create a business" description="A workspace for your team: roles, private payouts with approvals, API keys and webhooks." />
       <section className="sb-panel grid gap-5 md:!p-8" aria-labelledby="create-title">
         <h2 id="create-title" className="sb-sr-only">Business details</h2>
         <Form className="grid gap-4" onSubmit={(e) => void submit(e)}>
