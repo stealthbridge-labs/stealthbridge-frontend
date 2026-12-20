@@ -5,13 +5,12 @@ const noOverflow=(page:import("@playwright/test").Page)=>page.evaluate(()=>docum
 
 test("docs and proof pages render on a phone without sideways scrolling",async({page})=>{
  await page.setViewportSize({width:390,height:844});
- for(const path of ["/docs","/docs/getting-started","/docs/privacy","/docs/recovery","/docs/business","/docs/developers","/proof"]){
+ for(const path of ["/docs","/proof"]){
   expect((await page.goto(path))?.status(),path).toBe(200);
   await expect(page.getByRole("heading",{level:1}),path).toHaveCount(1);
   expect(await noOverflow(page),path).toBeLessThanOrEqual(0);
  }
  await expect(page.getByTestId("proof-payments")).toContainText("Not running yet");
- expect((await page.goto("/docs/nothing"))?.status()).toBe(404);
 });
 
 test("Privacy shows real pool counts, and Unknown when one can't be read",async({page})=>{

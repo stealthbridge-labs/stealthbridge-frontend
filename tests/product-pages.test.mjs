@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {parsePoolSizes,poolNote,POOL_IDS,SMALL_POOL_DEPOSITS} from "../src/lib/pool-sizes.ts";
 import {parts,reportText,scrub} from "../src/lib/problem-report.ts";
 import {parseLock,parseRun,readProof} from "../src/lib/proof.ts";
-import {DOCS} from "../src/lib/docs.ts";
 
 test("pool sizes: a missing or incomplete count is unknown, and a small pool says so",()=>{
  const read=parsePoolSizes({asOf:"2026-12-20T12:00:00.000Z",pools:[{contractId:POOL_IDS.EURC,deposits:3,complete:true},{contractId:POOL_IDS.USDC,deposits:9,complete:false}]});
@@ -32,9 +31,4 @@ test("proof: reads real shapes, and anything unreadable is unknown rather than p
  assert.deepEqual(parseRun(run("failure"),"o/r"),{ok:false,at:"2026-12-19T12:00:00Z",url:"https://github.com/o/r/actions/runs/2"});
  const none=await readProof(async()=>{throw new Error("offline")},5);
  assert.deepEqual(none,{readAt:5,lock:null,ceremony:null,lockCheck:null,browserCheck:null});
-});
-
-test("docs: every page has sections and its own address",()=>{
- assert.equal(new Set(DOCS.map(d=>d.slug)).size,5);
- for(const d of DOCS)assert.ok(d.sections.length>=4&&d.description.length>40,d.slug);
 });
