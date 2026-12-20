@@ -87,7 +87,7 @@ test("/app keeps Document-Isolation-Policy alongside the policy; /spp/ files get
 
 test("no violation on the public pages, /status and the sign-in page with the wallet picker open",async({page})=>{
  const violations=await watchViolations(page);
- for(const path of ["/","/send","/business","/developers","/privacy","/proof","/docs/privacy"]){
+ for(const path of ["/","/send","/business","/developers","/privacy","/proof","/docs"]){
   await page.goto(path);
   await page.waitForLoadState("networkidle");
  }
@@ -178,25 +178,30 @@ test("Unlock starts the real client from checked copies in memory, with no polic
  expect(await violations()).toEqual([]);
 });
 
-test("a swapped engine file is refused before the wallet is asked to sign",async({page})=>{
- test.setTimeout(90_000);
- await page.route("https://*.stellar.org/**",(r)=>r.abort());
+test("a mismatched engine stops before wallet approval and offers a clean reload",async({page})=>{
+ const violations=await watchViolations(page);
  const address=await signIn(page);
- let asked=0;
- await page.exposeFunction("__walletAsked",()=>{asked++;});
+ let prompts=0, downloads=0;
+ await page.exposeFunction("__unexpectedApproval",()=>{prompts++;});
  await page.addInitScript((address)=>{
-  const w=window as unknown as Record<string,unknown>&{__walletAsked:()=>void};
-  const ask=async()=>{w.__walletAsked();throw Error("not used");};
-  w.__stealthbridgeTestSigner={address,signMessage:ask,signTransaction:ask,signAuthEntry:ask};
+  const w=window as unknown as Record<string,unknown>&{__unexpectedApproval:()=>Promise<void>};
+  const refuse=async()=>{await w.__unexpectedApproval();throw Error("unexpected approval");};
+  w.__stealthbridgeTestSigner={address,signMessage:refuse,signTransaction:refuse,signAuthEntry:refuse};
  },address);
- let swapped=0;
- await page.route("**/spp/dist/stellar_private_payments_web.js",async(route)=>{
-  const res=await route.fetch();swapped++;
-  await route.fulfill({response:res,body:await res.text()+"\n// changed\n"});
+ await page.route("**/spp/js/index.js",async route=>{
+  downloads++;
+  await route.fulfill({status:200,contentType:"application/javascript",body:"// unexpected file"});
  });
  await page.goto("/app");
  await page.getByRole("button",{name:"Unlock private balance"}).first().click();
- await expect(page.getByText(/isn't the version we checked, so it wasn't started/).first()).toBeVisible({timeout:60_000});
- expect(swapped).toBeGreaterThan(0);
- expect(asked).toBe(0);
+ const panel=page.getByTestId("unlock-private").first();
+ await expect(panel.getByRole("alert")).toContainText("Nothing was signed or sent");
+ await expect(panel.getByRole("alert")).toContainText("Reload the page");
+ await expect(panel.getByRole("button",{name:"Unlock private balance"})).toHaveCount(0);
+ expect(downloads).toBeGreaterThan(0);
+ expect(prompts).toBe(0);
+ expect(await violations()).toEqual([]);
+ await Promise.all([page.waitForEvent("load"),panel.getByRole("button",{name:"Reload page"}).click()]);
+ await expect(page.getByRole("button",{name:"Unlock private balance"}).first()).toBeVisible();
+ expect(prompts).toBe(0);
 });
