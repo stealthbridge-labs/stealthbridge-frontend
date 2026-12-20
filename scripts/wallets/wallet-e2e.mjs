@@ -77,7 +77,7 @@ try {
       failure.waitFor({ timeout: 300_000 }).then(async () => `error: ${await failure.first().innerText()}`),
     ]);
     if (outcome !== "ok") { record(step, false, outcome); return false; }
-    const tx = (await receipt.getByRole("link").getAttribute("href")).split("/").pop();
+    const tx = (await receipt.locator('a[href*="/tx/"]').getAttribute("href")).split("/").pop();
     record(step, true, `${tx} (${Math.round((Date.now() - t0) / 1000)} s)`);
     return true;
   };

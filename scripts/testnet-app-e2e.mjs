@@ -61,7 +61,7 @@ async function confirm(page, step) {
     failure.waitFor({ timeout: 300_000 }).then(async () => { throw new Error(`${step}: ${await failure.first().innerText()}`); }),
   ]);
   await receipt.locator("summary").click(); // the transaction is behind Details
-  const href = await receipt.getByRole("link").first().getAttribute("href");
+  const href = await receipt.locator('a[href*="/tx/"]').first().getAttribute("href");
   const tx = href.split("/").pop();
   hashes.push({ step, tx });
   console.log(`${step} ${tx} (${Math.round((Date.now() - t0) / 1000)} s)`);
