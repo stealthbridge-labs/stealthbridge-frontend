@@ -12,14 +12,14 @@ async function withAnchor(page:Page,opts:{down?:boolean;publicUsdc?:string}={}){
  });
  await page.route("https://horizon-testnet.stellar.org/accounts/*",(r)=>r.fulfill({json:{balances:[{asset_type:"credit_alphanum4",asset_code:"USDC",asset_issuer:USDC,balance:opts.publicUsdc??"10.0000000"}]},headers:{"access-control-allow-origin":"*"}}));
  await page.addInitScript(({down,ID})=>{
-  const w=window as unknown as Record<string,unknown>&{__anchor:{status:string;paid:string[]}};
-  w.__anchor={status:"started",paid:[]};
+  const w=window as unknown as Record<string,unknown>&{__anchor:{status:string;paid:string[];asked:number}};
+  w.__anchor={status:"started",paid:[],asked:0};
   const limits={enabled:true,min:"1",max:"10"};
   const record=(kind:string)=>({anchorDomain:"testanchor.stellar.org",anchorTransactionId:ID,kind,status:w.__anchor.status});
   w.__stealthbridgeAnchorClient={
    async assets(){if(down)throw Object.assign(new Error("Stellar test anchor didn't answer."),{code:"ANCHOR_UNAVAILABLE"});return [{code:"USDC",issuer:"GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",deposit:limits,withdrawal:limits}];},
    async start(kind:string){return {url:"https://testanchor.stellar.org/sep24/page",transfer:record(kind)};},
-   async transfer(_id:string,kind:string){return {record:record(kind),anchorStatus:"x",payment:kind==="withdrawal"&&w.__anchor.status==="needs_action"?{to:"G",amount:"5",memo:null}:null,moreInfoUrl:null,message:null,stellarTransactionId:null};},
+   async transfer(_id:string,kind:string){w.__anchor.asked++;return {record:record(kind),anchorStatus:"x",payment:kind==="withdrawal"&&w.__anchor.status==="needs_action"?{to:"G",amount:"5",memo:null}:null,moreInfoUrl:null,message:null,stellarTransactionId:null};},
    async pay(_id:string,_a:unknown,amount:string){w.__anchor.paid.push(amount);w.__anchor.status="completed";return {txHash:"ab".repeat(32)};},
   };
  },{down:!!opts.down,ID});
@@ -39,6 +39,8 @@ test("cash out: what is public comes first, then the partner's page, then one pa
  await page.getByRole("button",{name:"Start cash out"}).click();
  await expect(page.getByRole("link",{name:/Continue at the partner/})).toHaveAttribute("href","https://testanchor.stellar.org/sep24/page");
  await expect(page.getByTestId("cash-pay")).toHaveCount(0);
+ // The partner is asked every few seconds, not in a loop.
+ expect(await page.evaluate(()=>(window as unknown as {__anchor:{asked:number}}).__anchor.asked)).toBeLessThanOrEqual(3);
  await setStatus(page,"needs_action");
  await page.getByRole("button",{name:"Pay 5 USDC"}).click();
  await expect(page.getByText("Your payment to the partner is confirmed on Stellar Testnet.")).toBeVisible();

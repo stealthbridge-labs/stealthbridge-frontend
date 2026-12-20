@@ -137,10 +137,11 @@ function TransferView({ address, anchor, open, onClose }: { address: string; anc
   const [paid, setPaid] = useState<string | null>(null);
   const out = record.kind === "withdrawal";
   const done = ended(record.status);
+  // Not `latest` itself: each answer would restart the polling below without its pause.
+  const finished = done && latest !== null;
 
   useEffect(() => {
-    if (done && latest) return;
-    if (!watching) return;
+    if (finished || !watching) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
     const read = async () => {
@@ -160,7 +161,7 @@ function TransferView({ address, anchor, open, onClose }: { address: string; anc
     };
     void read();
     return () => { live = false; clearTimeout(timer); };
-  }, [watching, anchor, open.record, done, latest]);
+  }, [watching, anchor, open.record, finished]);
 
   // Our server's copy follows the partner's answer.
   useEffect(() => {

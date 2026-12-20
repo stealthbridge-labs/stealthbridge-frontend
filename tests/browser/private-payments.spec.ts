@@ -309,6 +309,35 @@ test("Hide my address is on by default and the review says plainly who is visibl
  await expect(page.getByTestId("relay-note")).toHaveCount(0);
 });
 
+test("a send with no answer from Stellar can't be repeated, only checked, until its result is known",async({page})=>{
+ await withFakeClient(page);
+ await page.addInitScript(()=>{
+  const w=window as unknown as {__stealthbridgePrivateClient:Record<string,unknown>;__answer:string;__calls:string[]};
+  w.__answer="waiting";
+  w.__stealthbridgePrivateClient.sendPrivately=async()=>{w.__calls.push("send");throw Object.assign(new Error("x"),{code:"PAYMENT_UNCONFIRMED",txHash:"cd".repeat(32),started:true});};
+  w.__stealthbridgePrivateClient.checkPayment=async()=>w.__answer==="confirmed"
+   ?{state:"confirmed",receipt:{id:"cd",kind:"private-send",asset:"EURC",amount:"1",confirmedAt:new Date().toISOString(),ledger:6100000,txHash:"cd".repeat(32),rows:[{label:"Amount",value:"1 EURC",visibility:"private"}]}}:{state:w.__answer};
+ });
+ await signIn(page);
+ await toReview(page);
+ const send=page.getByRole("button",{name:"Approve and send privately"}),panel=page.getByTestId("payment-unconfirmed");
+ await send.click();
+ await expect(panel).toContainText("It may still go through, so don't pay again");
+ await expect(page.getByText(/Nothing was sent/)).toHaveCount(0);
+ await expect(send).toHaveCount(0);
+ await panel.getByRole("button",{name:"Check again"}).click();
+ await expect(panel).toContainText("Still no answer from Stellar");
+ await expect(send).toHaveCount(0);
+ await page.evaluate(()=>{(window as unknown as {__answer:string}).__answer="not-found";});
+ await panel.getByRole("button",{name:"Check again"}).click();
+ await expect(page.getByText("It didn't go through, so nothing was paid. You can send it now.")).toBeVisible();
+ await send.click();
+ await page.evaluate(()=>{(window as unknown as {__answer:string}).__answer="confirmed";});
+ await panel.getByRole("button",{name:"Check again"}).click();
+ await expect(page.getByTestId("confirmed-receipt")).toBeVisible();
+ await expect(send).toHaveCount(0);
+});
+
 test("a hidden send gives a receipt marked sender hidden",async({page})=>{
  await withFakeClient(page);
  await signIn(page);
