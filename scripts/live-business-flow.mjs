@@ -25,7 +25,7 @@ async function person() {
   const c = await page.request.post(`${BASE}/api/auth/challenge`, { data: { address }, headers });
   if (!c.ok()) throw new Error(`challenge ${c.status()}`);
   const { message } = await c.json();
-  const signature = key.sign(createHash("sha256").update(`Stellar Signed Message:\n${message}`).digest()).toString("base64");
+  const signature = Buffer.from(key.sign(createHash("sha256").update(`Stellar Signed Message:\n${message}`).digest())).toString("base64");
   const v = await page.request.post(`${BASE}/api/auth/verify`, { data: { address, signature }, headers });
   if (!v.ok()) throw new Error(`verify ${v.status()}`);
   return { address, page };
