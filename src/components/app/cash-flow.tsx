@@ -8,7 +8,7 @@ import { Form } from "@/components/ui/form";
 import { Receipt } from "@/components/ui/receipt";
 import { ErrorState, LoadingPanel } from "@/components/ui/states";
 import { HideSenderToggle, useHideSender } from "@/components/app/hide-sender";
-import { ConfirmedReceipt, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
+import { ConfirmedReceipt, OperationError, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
 import { validAmountInput } from "@/lib/amount-input";
 import { CASH_ASSET, PARTNER_NAME, cashClient, fromUnits, savedTransfers, saveTransfer, units, type SavedTransfer } from "@/lib/cash";
 import { reportClientError } from "@/lib/error-report";
@@ -179,7 +179,7 @@ function TransferView({ address, anchor, open, onClose }: { address: string; anc
     return () => { live = false; };
   }, [address, askedAmount, moved]);
 
-  const short = askedAmount && usdc !== undefined ? units(askedAmount) - units(usdc ?? "0") : 0n;
+  const short = askedAmount && usdc !== undefined ? units(askedAmount) - units(usdc ?? "0") : BigInt(0);
   const held = data.balances?.private.find((b) => b.asset === "USDC")?.amount ?? null;
   async function pay() {
     if (!askedAmount || paying) return;
@@ -208,7 +208,7 @@ function TransferView({ address, anchor, open, onClose }: { address: string; anc
       {askedAmount && !paid ? (
         <div className="grid gap-4 border-t border-line pt-5">
           {usdc === undefined && !payError ? <p className="m-0 text-ink-2" role="status">Reading your public balance…</p> : null}
-          {usdc !== undefined && short > 0n ? (
+          {usdc !== undefined && short > BigInt(0) ? (
             <div className="grid gap-4" data-testid="cash-move">
               <h3 className="sb-h3 m-0 !text-[18px]">Move {fromUnits(short)} USDC to your public balance</h3>
               <p className="m-0 text-[15px] text-ink-2">The partner is paid from your public balance, which has {usdc ?? "0"} USDC. This move is public: anyone can see your address received it.</p>
@@ -217,13 +217,13 @@ function TransferView({ address, anchor, open, onClose }: { address: string; anc
               {status.state === "ready" ? <p className="m-0 text-[14px] text-ink-2">{held === null ? "Reading your private balance…" : `Private USDC on this device: ${held}.`}</p> : null}
               <HideSenderToggle checked={hideSender} onChange={(v) => { op.reset(); setHideSender(v); }} disabled={op.busy} />
               <OperationProgress event={op.progress} />
-              {op.error ? <p className="sb-field-error m-0" role="alert">{op.error}</p> : null}
-              <div><button type="button" className="sb-btn sb-btn-primary" disabled={status.state !== "ready" || op.busy || usdc === null} aria-busy={op.busy}
+              <OperationError op={op} />
+              <div><button type="button" className="sb-btn sb-btn-primary" disabled={status.state !== "ready" || op.busy || !!op.unconfirmed || usdc === null} aria-busy={op.busy}
                 onClick={() => void op.run((c, onProgress) => c.withdraw(address, "USDC", fromUnits(short), { onProgress, hideSender }))}>Move to public balance</button></div>
             </div>
           ) : null}
           {op.receipt ? <ConfirmedReceipt receipt={op.receipt} /> : null}
-          {usdc !== undefined && short <= 0n ? (
+          {usdc !== undefined && short <= BigInt(0) ? (
             <div className="grid gap-4" data-testid="cash-pay">
               <h3 className="sb-h3 m-0 !text-[18px]">Pay the partner</h3>
               <Receipt rows={[{ label: "To", value: PARTNER_NAME, visibility: "public" }, { label: "Amount", value: `${askedAmount} USDC`, visibility: "public" }]} />

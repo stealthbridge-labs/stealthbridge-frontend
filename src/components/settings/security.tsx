@@ -16,15 +16,17 @@ import type { PasskeyAccountRecord } from "@stealthbridge/sdk/passkey";
 
 /** Where this account's private keys come from, in one line. */
 function KeySource() {
-  const { mode, address } = usePrivatePayments();
+  const { mode, address, status } = usePrivatePayments();
   const [wallet, setWallet] = useState<ReturnType<typeof recallWallet> | undefined>(undefined);
   useEffect(() => { const t = setTimeout(() => setWallet(recallWallet(address)), 0); return () => clearTimeout(t); }, [address]);
   if (mode === "passkey") return <p className="m-0 text-[15px] text-ink-2">They come from your passkey, or are kept on this device.</p>;
-  if (wallet === undefined) return null;
-  if (wallet === null) return <p className="m-0 text-[15px] text-ink-2">Sign in again so we can check what your wallet supports.</p>;
-  return <p className="m-0 text-[15px] text-ink-2">{wallet.signsMessages
+  // Once unlocked, what is really in use; before that, what this wallet did at sign-in.
+  const signs = status.state === "ready" ? status.caps.keySource === "wallet-message" : wallet?.signsMessages;
+  if (signs === undefined && wallet === undefined) return null;
+  if (signs === undefined) return <p className="m-0 text-[15px] text-ink-2">Sign in again so we can check what your wallet supports.</p>;
+  return <p className="m-0 text-[15px] text-ink-2">{signs
     ? "Your wallet creates them by signing a message. The same wallet account gives the same keys on any device."
-    : "Your wallet can't sign messages, so they are kept on this device. Keep a backup."}</p>;
+    : "They are kept on this device, because your wallet didn't sign for them. Keep a backup."}</p>;
 }
 
 function Keys() {

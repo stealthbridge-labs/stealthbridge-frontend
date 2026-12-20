@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Check, Copy, Link2, Radio } from "lucide-react";
 import { AddressDisplay } from "@/components/ui/address-field";
 import { Badge } from "@/components/ui/badge";
-import { ConfirmedReceipt, OperationProgress, UnlockPrivate, usePrivatePayments } from "@/components/app/private-provider";
+import { ConfirmedReceipt, OperationError, OperationProgress, UnlockPrivate, usePrivatePayments } from "@/components/app/private-provider";
 import { usePrivateReceiving } from "@/components/app/private-receiving";
 
 /**
@@ -65,7 +65,7 @@ function PrivateReceiving({ copied, onCopy }: { copied: boolean; onCopy: (text: 
             <div className="grid gap-3">
               <p className="m-0 text-[15px] text-ink-2">Turn on private receiving so people can pay your Stellar address privately. This is a public step: it shows that your address can receive private payments, never what you receive.</p>
               <OperationProgress event={op.progress} />
-              {op.error ? <p className="sb-field-error m-0" role="alert">{op.error}</p> : null}
+              <OperationError op={op} />
               {op.receipt ? <ConfirmedReceipt receipt={op.receipt} /> : (
                 <div><button type="button" className="sb-btn sb-btn-primary" disabled={op.busy} aria-busy={op.busy}
                   onClick={turnOn}><Radio size={16} aria-hidden /> Turn on private receiving</button></div>

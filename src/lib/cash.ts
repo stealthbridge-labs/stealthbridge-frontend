@@ -40,11 +40,11 @@ export async function saveTransfer(id: string, r: AnchorTransferRecord): Promise
 /** Seven-decimal amounts as integers, so comparisons are exact. */
 export function units(amount: string): bigint {
   const [whole = "0", part = ""] = amount.split(".");
-  return BigInt(whole || "0") * 10_000_000n + BigInt(part.padEnd(7, "0").slice(0, 7) || "0");
+  return BigInt(whole || "0") * BigInt(10_000_000) + BigInt(part.padEnd(7, "0").slice(0, 7) || "0");
 }
 export function fromUnits(n: bigint): string {
-  const part = (n % 10_000_000n).toString().padStart(7, "0").replace(/0+$/, "");
-  return `${n / 10_000_000n}${part ? `.${part}` : ""}`;
+  const part = (n % BigInt(10_000_000)).toString().padStart(7, "0").replace(/0+$/, "");
+  return `${n / BigInt(10_000_000)}${part ? `.${part}` : ""}`;
 }
 
 declare global {

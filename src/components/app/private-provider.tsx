@@ -219,7 +219,10 @@ export function OperationProgress({ event }: { event: ProgressEvent | null }) {
   );
 }
 
-type OpState = { progress: ProgressEvent | null; receipt: Receipt | null; error: string | null; errorCode: string | null; busy: boolean };
+/** A submitted transaction whose result wasn't seen. `started` false: an earlier one is in the way of this payment. */
+type Unconfirmed = { txHash: string | null; started: boolean };
+type OpState = { progress: ProgressEvent | null; receipt: Receipt | null; error: string | null; errorCode: string | null; busy: boolean; unconfirmed: Unconfirmed | null; notice: string | null };
+const IDLE: OpState = { progress: null, receipt: null, error: null, errorCode: null, busy: false, unconfirmed: null, notice: null };
 
 /**
  * Runs one private operation with progress. The receipt only exists after
@@ -228,24 +231,67 @@ type OpState = { progress: ProgressEvent | null; receipt: Receipt | null; error:
  */
 export function useOperation() {
   const { client, refresh, exclusive } = usePrivatePayments();
-  const [op, setOp] = useState<OpState>({ progress: null, receipt: null, error: null, errorCode: null, busy: false });
+  const [op, setOp] = useState<OpState>(IDLE);
   const run = useCallback(async (go: (c: AppPrivateClient, onProgress: (e: ProgressEvent) => void) => Promise<Receipt | null>) => {
-    setOp({ progress: { stage: "preparing" }, receipt: null, error: null, errorCode: null, busy: true });
+    setOp({ ...IDLE, progress: { stage: "preparing" }, busy: true });
     try {
       const c = client();
       const receipt = await exclusive(() => go(c, (e) => setOp((o) => ({ ...o, progress: e }))));
-      setOp({ progress: null, receipt, error: null, errorCode: null, busy: false });
+      setOp({ ...IDLE, receipt });
       void refresh();
     } catch (e) {
       // For support: the SDK's code and message (never keys or notes).
       console.error("private operation failed", (e as { code?: string })?.code, (e as Error)?.message, (e as { cause?: unknown })?.cause);
       reportClientError(e);
       if ((e as { code?: string })?.code === "RELAY_TOKENS_EMPTY") void topUpRelayTokens();
-      setOp({ progress: null, receipt: null, error: privateErrorMessage(e), errorCode: (e as { code?: string })?.code ?? null, busy: false });
+      const { code, txHash, started } = e as { code?: string; txHash?: string | null; started?: boolean };
+      setOp({ ...IDLE, error: privateErrorMessage(e), errorCode: code ?? null,
+        unconfirmed: code === "PAYMENT_UNCONFIRMED" ? { txHash: txHash ?? null, started: started !== false } : null });
+      // The earlier payment turned out to be confirmed: show it in the balance and Activity.
+      if (code === "ALREADY_DONE") void refresh();
     }
   }, [client, refresh, exclusive]);
-  const reset = useCallback(() => setOp({ progress: null, receipt: null, error: null, errorCode: null, busy: false }), []);
-  return { ...op, run, reset };
+  /** Asks Stellar again about the unconfirmed transaction. Sends nothing. */
+  const check = useCallback(async ({ txHash, started }: Unconfirmed) => {
+    if (!txHash) return;
+    setOp((o) => ({ ...o, busy: true, notice: null }));
+    try {
+      const c = client();
+      const seen = await exclusive(() => c.checkPayment(txHash));
+      if (seen.state === "waiting") { setOp((o) => ({ ...o, busy: false, notice: "Still no answer from Stellar. Check again in a minute." })); return; }
+      setOp(seen.state !== "confirmed" ? { ...IDLE, notice: "It didn't go through, so nothing was paid. You can send it now." }
+        : started ? { ...IDLE, receipt: seen.receipt } : { ...IDLE, notice: "Your earlier payment is confirmed. It's in Activity. You can send this one now." });
+      void refresh();
+    } catch (e) {
+      reportClientError(e);
+      setOp((o) => ({ ...o, busy: false, notice: privateErrorMessage(e) }));
+    }
+  }, [client, refresh, exclusive]);
+  const reset = useCallback(() => setOp(IDLE), []);
+  return { ...op, run, check, reset };
+}
+
+/** Why the operation stopped. An unconfirmed payment offers only a check: paying again could pay twice. */
+export function OperationError({ op }: { op: ReturnType<typeof useOperation> }) {
+  if (!op.unconfirmed) return (
+    <>
+      {op.error ? <p className="sb-field-error m-0" role="alert">{op.error}</p> : null}
+      {op.notice ? <p className="sb-alert m-0" role="status">{op.notice}</p> : null}
+    </>
+  );
+  const { txHash } = op.unconfirmed;
+  return (
+    <div className="sb-alert grid gap-3" data-tone="warning" data-testid="payment-unconfirmed">
+      <p className="m-0" role="alert">{op.error}</p>
+      {op.notice ? <p className="m-0" role="status">{op.notice}</p> : null}
+      {txHash ? (
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="button" className="sb-btn sb-btn-secondary sb-btn-sm" disabled={op.busy} aria-busy={op.busy} onClick={() => void op.check({ ...op.unconfirmed! })}><RefreshCw size={15} aria-hidden /> {op.busy ? "Checking…" : "Check again"}</button>
+          <a className="sb-link" href={`https://stellar.expert/explorer/testnet/tx/${txHash}`} target="_blank" rel="noreferrer">See it on Stellar Expert</a>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 /** The technical record of a confirmed transaction, collapsed on receipts. */

@@ -186,6 +186,10 @@ export function privateErrorMessage(e: unknown): string {
     case "POOL_REFUSED": return "The shielded pool refused the transaction. Nothing was sent.";
     case "PROOF_FAILED": return message && /30 seconds/.test(message) ? message : "Building the privacy proof failed on this device. Nothing was sent.";
     case "NETWORK": return "Stellar Testnet didn't answer. Check your connection and try again.";
+    case "PAYMENT_UNCONFIRMED": return (e as { started?: boolean }).started === false
+      ? "An earlier payment isn't confirmed yet, so this one wasn't sent. Check the earlier one first."
+      : "Your payment was submitted, but Stellar hasn't confirmed it yet. It may still go through, so don't pay again until you've checked.";
+    case "WALLET_FAILED": return message ?? "Your wallet didn't sign the message that opens your private balance. Try again. Nothing was sent.";
     case "KEYS_MISSING": return "Unlock your private balance first.";
     case "INVALID_INPUT": return message ?? "Check the details and try again.";
     // Business payouts and the treasury: the SDK says what happened in plain words.

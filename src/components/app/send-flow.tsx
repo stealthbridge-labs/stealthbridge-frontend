@@ -11,7 +11,7 @@ import type { PrivateAsset } from "@/lib/private-payments";
 import { Receipt } from "@/components/ui/receipt";
 import { Stepper } from "@/components/ui/stepper";
 import { shortAddress } from "@/components/app-shell";
-import { ConfirmedReceipt, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
+import { ConfirmedReceipt, OperationError, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
 import { RELAY_NOTE } from "@/lib/relay-note";
 import { HideSenderToggle, RelayFallback, isRelayFailure, useHideSender } from "@/components/app/hide-sender";
 
@@ -98,7 +98,7 @@ export function SendFlow({ address, initialTo = "" }: { address: string; initial
             {status.state !== "ready" ? <UnlockPrivate compact /> : null}
             {op.receipt ? <ConfirmedReceipt receipt={op.receipt} /> : null}
             <OperationProgress event={op.progress} />
-            {op.error ? <p className="sb-field-error m-0" role="alert">{op.error}</p> : null}
+            <OperationError op={op} />
             {!passkey && isRelayFailure(op.errorCode) ? <RelayFallback busy={op.busy} onSendFromOwnAddress={() => { setHideSender(false); send(false); }} /> : null}
           </div>
         )}
@@ -109,7 +109,7 @@ export function SendFlow({ address, initialTo = "" }: { address: string; initial
           ) : <span />}
           {step < 2 ? (
             <button type="submit" className="sb-btn sb-btn-primary">Continue <ArrowRight size={16} aria-hidden /></button>
-          ) : op.receipt ? null : (
+          ) : op.receipt || op.unconfirmed ? null : (
             <button type="button" className="sb-btn sb-btn-primary" disabled={status.state !== "ready" || op.busy} aria-busy={op.busy} aria-describedby="send-step"
               onClick={() => send(hideSender)}>
               <Send size={16} aria-hidden /> Approve and send privately

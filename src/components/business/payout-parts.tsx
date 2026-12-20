@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from "react";
 import { Send } from "lucide-react";
 import { payPayout } from "@stealthbridge/sdk/business";
-import { ConfirmedReceipt, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
+import { ConfirmedReceipt, OperationError, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
 import { HideSenderToggle, RelayFallback, isRelayFailure, useHideSender } from "@/components/app/hide-sender";
 import { Badge } from "@/components/ui/badge";
 import { noMoneyMoved, PAYOUT_STATUS, payoutsClient, shortRecipient, type Payout } from "@/lib/payouts";
@@ -63,7 +63,7 @@ export function PayPanel({ payout, organizationId, address, onChanged }: { payou
       {passkey ? null : <HideSenderToggle checked={hide} onChange={(v) => { op.reset(); setHide(v); }} disabled={op.busy} />}
       {status.state !== "ready" ? <UnlockPrivate compact /> : null}
       <OperationProgress event={op.progress} />
-      {op.error ? <p className="sb-field-error m-0" role="alert">{op.error}</p> : null}
+      <OperationError op={op} />
       {uncertain ? (
         <div className="grid gap-2">
           <p className="m-0 text-[14px] text-ink-2">Look at your balance and Activity first. If the payment is there, don&apos;t send it again.</p>
@@ -71,7 +71,7 @@ export function PayPanel({ payout, organizationId, address, onChanged }: { payou
         </div>
       ) : !passkey && isRelayFailure(op.errorCode) ? (
         <RelayFallback busy={op.busy} onSendFromOwnAddress={() => { setHide(false); pay(false); }} />
-      ) : (
+      ) : op.unconfirmed ? null : (
         <div><button type="button" className="sb-btn sb-btn-primary" disabled={status.state !== "ready" || op.busy} aria-busy={op.busy} onClick={() => pay(hide)}><Send size={16} aria-hidden /> Send privately</button></div>
       )}
     </div>
