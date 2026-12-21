@@ -9,7 +9,7 @@ import type { PrivateAsset } from "@/lib/private-payments";
 import { Receipt } from "@/components/ui/receipt";
 import { Stepper } from "@/components/ui/stepper";
 import { shortAddress } from "@/components/app-shell";
-import { ConfirmedReceipt, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
+import { ConfirmedReceipt, OperationError, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
 import { DAILY_LIMIT_TEXT } from "@/lib/passkey-account";
 import { PoolSizeNote } from "@/components/pool-sizes";
 import { RELAY_NOTE } from "@/lib/relay-note";
@@ -53,10 +53,10 @@ export function ShieldFlow({ address }: { address: string }) {
           {passkey ? <p className="m-0 text-[14px] text-ink-2" data-testid="relay-note">{RELAY_NOTE}</p> : null}
           {op.receipt ? <ConfirmedReceipt receipt={op.receipt} /> : null}
           <OperationProgress event={op.progress} />
-          {op.error ? <p className="sb-field-error m-0" role="alert">{op.error}</p> : null}
+          <OperationError op={op} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button type="button" className="sb-btn sb-btn-ghost" onClick={() => { op.reset(); setStep(0); }} disabled={op.busy}><ArrowLeft size={16} aria-hidden /> Back</button>
-            {op.receipt ? null : (
+            {op.receipt || op.unconfirmed ? null : (
               <button type="button" className="sb-btn sb-btn-primary" disabled={status.state !== "ready" || op.busy} aria-busy={op.busy}
                 onClick={() => void op.run((c, onProgress) => c.shield(asset, amount, { onProgress }))}>
                 <ShieldCheck size={16} aria-hidden /> {passkey ? "Approve with your passkey" : "Approve in your wallet"}

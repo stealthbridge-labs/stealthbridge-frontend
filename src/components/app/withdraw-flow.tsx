@@ -15,7 +15,7 @@ import type { PrivateAsset } from "@/lib/private-payments";
 import { shortAddress } from "@/components/app-shell";
 import { RELAY_NOTE } from "@/lib/relay-note";
 import { HideSenderToggle, RelayFallback, isRelayFailure, useHideSender } from "@/components/app/hide-sender";
-import { ConfirmedReceipt, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
+import { ConfirmedReceipt, OperationError, OperationProgress, UnlockPrivate, useOperation, usePrivatePayments } from "@/components/app/private-provider";
 
 /**
  * Move funds out of the shielded pool to a Stellar account. A withdrawal is
@@ -108,12 +108,12 @@ export function WithdrawFlow({ address }: { address: string }) {
       {hideSender && !op.receipt ? <p className="m-0 text-[14px] text-ink-2" data-testid="relay-note">{RELAY_NOTE}</p> : null}
       {op.receipt ? <ConfirmedReceipt receipt={op.receipt} /> : null}
       <OperationProgress event={op.progress} />
-      {op.error ? <p className="sb-field-error m-0" role="alert">{op.error}</p> : null}
+      <OperationError op={op} />
       {!passkey && isRelayFailure(op.errorCode) ? <RelayFallback busy={op.busy} onSendFromOwnAddress={() => { setHideSender(false); withdraw(false); }} /> : null}
       {op.receipt ? null : (
         <div className={`flex flex-wrap items-center gap-3 ${passkey ? "justify-between" : "justify-end"}`}>
           {passkey ? <button type="button" className="sb-btn sb-btn-ghost" disabled={op.busy} onClick={() => { op.reset(); setReviewing(false); }}><ArrowLeft size={16} aria-hidden /> Back</button> : null}
-          <button type="button" className="sb-btn sb-btn-primary" disabled={status.state !== "ready" || op.busy} aria-busy={op.busy}
+          <button type="button" className="sb-btn sb-btn-primary" disabled={status.state !== "ready" || op.busy || !!op.unconfirmed} aria-busy={op.busy}
             onClick={() => { setTouched(true); if (!error) withdraw(hideSender); }}>
             <ArrowUpRight size={16} aria-hidden /> {passkey ? "Move to public balance" : "Approve in your wallet"}
           </button>

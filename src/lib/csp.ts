@@ -20,6 +20,8 @@
 export const API_ORIGIN = "https://stealthbridge-backend.vercel.app";
 /** RPC, Horizon, and Friendbot, which creates a recovery key's account on Testnet. */
 export const STELLAR_ORIGINS = ["https://soroban-testnet.stellar.org", "https://horizon-testnet.stellar.org", "https://friendbot.stellar.org"] as const;
+/** The Testnet cash-in and cash-out partner (@stealthbridge/sdk/anchor). Its own page opens in a new tab, not a frame. */
+export const ANCHOR_ORIGINS = ["https://testanchor.stellar.org"] as const;
 /** Wallet icons used by the Stellar Wallets Kit modules in src/lib/stellar-wallets.ts. */
 export const IMG_HOSTS = ["https://stellar.creit.tech", "https://uni.onekey-asset.com", "https://scopuly.com"] as const;
 /** Albedo's implicit-mode iframe (@albedo-link/intent). */
@@ -55,7 +57,7 @@ export function contentSecurityPolicy({ nonce, dev = false, bootnodeUrl }: CspOp
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${IMG_HOSTS.join(" ")}`,
     "font-src 'self' data:",
-    `connect-src ${connectSources(bootnodeUrl, dev)}`,
+    `connect-src ${connectSources(bootnodeUrl, dev)} ${ANCHOR_ORIGINS.join(" ")}`,
     "worker-src 'self' blob:",
     `frame-src ${FRAME_HOSTS.join(" ")}`,
     "manifest-src 'self'",

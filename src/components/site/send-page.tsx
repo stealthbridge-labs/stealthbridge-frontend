@@ -23,7 +23,7 @@ const FAQ = [
   ["Which stablecoins can I send privately?", "EURC and USDC. Each has its own private pool on Stellar Testnet, so a payment stays in the asset you chose."],
   ["Does my recipient need StealthBridge?", "They need a Stellar wallet and private keys for receiving, which the app creates on their device from their wallet. Then they can see the payment and withdraw it."],
   ["Is the whole journey private?", "No. Adding funds and withdrawing are public Stellar transactions. Inside the pool, who you paid and how much stay hidden. With few people using the pool, timing and amounts can still link a deposit to a withdrawal."],
-  ["Can my family get cash in local currency?", "Not yet. Cash-out through regulated Stellar partners is coming next. Those partners verify identity, so they will see who is cashing out and how much."],
+  ["Can my family get cash in local currency?", "Only as a rehearsal. On Testnet the app can cash out to a test partner, and no real money moves. Partners verify identity, so they see who is cashing out and how much."],
 ] as const;
 
 /** Orbit composition: rings around a glass tile with a globe; two chips say what stays hidden. Illustration only. */
@@ -125,9 +125,9 @@ export function SendPage() {
               <span className="sb-row-icon !size-14"><Landmark size={24} aria-hidden /></span>
               <div className="grid gap-2">
                 <h2 id="cashout-title" className="sb-h3">Cash out to local currency</h2>
-                <p className="text-[15px] text-ink-2">Withdraw to a regulated Stellar partner and receive local currency. Partners verify identity, so they see who cashes out and how much.</p>
+                <p className="text-[15px] text-ink-2">Try the steps with a test partner: no real money moves yet. Partners verify identity, so they see who cashes out and how much.</p>
               </div>
-              <span className="sb-badge self-start md:self-center" data-tone="pending">Coming next</span>
+              <span className="sb-badge self-start md:self-center" data-tone="success">Test partner on Testnet</span>
             </div>
           </div>
         </section>

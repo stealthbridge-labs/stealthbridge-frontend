@@ -19,6 +19,8 @@ const MESSAGES = {
   POOL_REFUSED: "The private pool refused the transaction.",
   PROOF_FAILED: "Building the privacy proof failed on this device.",
   NETWORK: "Stellar Testnet didn't answer.",
+  PAYMENT_UNCONFIRMED: "A payment was submitted but its result wasn't seen.",
+  WALLET_FAILED: "The wallet failed to sign the message that opens the private balance.",
   KEYS_MISSING: "The private balance wasn't unlocked on this device.",
   MAINNET_BLOCKED: "A non-Testnet network was refused.",
   HISTORY_UNAVAILABLE: "This device couldn't get the older pool history it needs.",

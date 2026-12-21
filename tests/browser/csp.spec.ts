@@ -80,8 +80,10 @@ test("/app keeps Document-Isolation-Policy alongside the policy; /spp/ files get
  const asset=await page.request.get("/spp/js/index.js");
  const d=directives(asset.headers()["content-security-policy"]??"");
  expect(d["default-src"]).toEqual(["'none'"]);
- // Same connections as the page: the client's WebAssembly in a worker reads Stellar RPC and the history service.
- expect(d["connect-src"]).toEqual(directives(res?.headers()["content-security-policy"]??"")["connect-src"]);
+ // Same connections as the page (the client's WebAssembly in a worker reads Stellar RPC and the history service), except the cash partner.
+ const pageConnect=directives(res?.headers()["content-security-policy"]??"")["connect-src"]!;
+ expect(pageConnect).toContain("https://testanchor.stellar.org");
+ expect(d["connect-src"]).toEqual(pageConnect.filter((s)=>s!=="https://testanchor.stellar.org"));
  expect(d["script-src"]).not.toContain("'unsafe-eval'");
 });
 
@@ -118,7 +120,7 @@ test("no violation on the app screens with the stand-in client",async({page})=>{
  });
  const violations=await watchViolations(page);
  await signIn(page);
- for(const path of ["/app","/app/shield","/app/send","/app/receive","/app/withdraw","/app/activity","/app/settings","/app/business","/app/passkey/new"]){
+ for(const path of ["/app","/app/shield","/app/send","/app/receive","/app/withdraw","/app/activity","/app/cash","/app/settings","/app/business","/app/passkey/new"]){
   await page.goto(path);
   // Some screens poll, so wait for the page and its lazy chunks rather than an idle network.
   await page.waitForLoadState("load");
