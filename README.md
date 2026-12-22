@@ -15,10 +15,17 @@
 
 </div>
 
+## Demo
+
+[![StealthBridge demo: private stablecoin payments on Stellar Testnet](https://img.youtube.com/vi/QFb6yyijFn4/hqdefault.jpg)](https://www.youtube.com/watch?v=QFb6yyijFn4)
+
+Watch the product demo on YouTube (Stellar Testnet, test assets only).
+
 ---
 
 ## Contents
 
+- [Demo](#demo)
 - [What this is](#what-this-is)
 - [Status](#status)
 - [What a private payment hides](#what-a-private-payment-hides)
@@ -43,7 +50,7 @@
 
 StealthBridge is open-source financial infrastructure on Stellar being built for privacy-preserving cross-border stablecoin payments. The product serves individuals, businesses and payment providers through one payment system and a shared TypeScript SDK. Its Personal rail integrates an upstream shielded pool; business controls and provider integrations build on that same product architecture. The current release is Testnet-only with test assets, and the complete customer payment journey must not be assumed available until the relevant SDK, backend and chain capabilities are verified.
 
-This repository is the customer app: the public page, the signed-in app, and the server-side BFF (backend-for-frontend) route handlers that hold the session and call the [backend](https://github.com/stealthbridge-labs/stealthbridge-backend). Payment and cryptographic logic does not live here. It comes from [`@stealthbridge/sdk`](https://github.com/stealthbridge-labs/stealthbridge-sdk), and from Phase 1 proofs are generated in the browser through that SDK.
+This repository is the customer app: the public page, the signed-in app, and the server-side BFF (backend-for-frontend) route handlers that hold the session and call the [backend](https://github.com/stealthbridge-labs/stealthbridge-backend). Payment and cryptographic logic does not live here. It comes from [`@stealthbridge/sdk`](https://github.com/stealthbridge-labs/stealthbridge-sdk) (pinned to `0.5.0-beta.3`), and proofs are generated in the browser through that SDK.
 
 ## Status
 
@@ -54,8 +61,10 @@ This repository is the customer app: the public page, the signed-in app, and the
 | Balance (public from Horizon, private from this device's notes), Receive (your address, private address, private receiving), Activity and receipts, Settings (privacy, key backup and restore, sessions) | **Live**, real data only |
 | Organisations, team, invitations, API keys and webhooks, saved recipients, profile settings | **Live** (the backend reports what is enabled; the frontend has no feature flags) |
 | Shield, Send privately, scan, Withdraw, receipts (EURC and USDC) | **Live on Testnet** through `@stealthbridge/sdk/private`: proofs are built in the browser, and a receipt appears only after Stellar confirms the transaction. Verified end to end through the app UI (`scripts/testnet-app-e2e.mjs`). |
-| Passkey onboarding | Phase 1b |
-| Business approvals over private sends | Phase 2 |
+| Passkey accounts: create one without a wallet seed (`/app/passkey/new`), sign in with it (`/login/passkey`), recover on a new device (`/recovery`) | **Built, Testnet only.** Checked in automated browser tests; a pass on real phones and laptops hasn't been done yet |
+| Business: payouts with maker-checker approval, a team treasury that needs several approvals, files for an auditor (`/app/business/[id]/payouts/auditor`, opened at `/disclosure`) | **Built, Testnet only.** A full live-site run (create a workspace, invite, approve and pay one payout) hasn't been recorded yet |
+| Cash in and out through Stellar's test anchor (`/app/cash`) | **Built, Testnet only.** Not private: the anchor knows who you are |
+| Hide my address: private sends and withdrawals submitted by a shared relay account | **Live on Testnet** |
 
 Everything runs on **Stellar Testnet with test assets.** No real money moves. The shielded pools are Nethermind's Stellar Private Payments (upstream's EURC pool, and StealthBridge's own USDC pool running upstream's pool code on upstream's verifier): unaudited, with a small trusted-setup ceremony.
 
@@ -64,7 +73,7 @@ Everything runs on **Stellar Testnet with test assets.** No real money moves. Th
 | Step | Public on the ledger | Hidden |
 | --- | --- | --- |
 | Shield (deposit) | Your account, the amount, the time | Which note was created for whom |
-| Private send | Your submitting address, the time, fee payer and pool | **Recipient and amount** (and the spent-note details) |
+| Private send | The submitting address (yours, or a shared relay account with Hide my address), the time, fee payer and pool | **Recipient and amount** (and the spent-note details) |
 | Withdraw | The receiving account, the amount, the time | Which deposit paid for it |
 
 The app must say this, and nothing stronger, wherever it talks about privacy. The full model is in [PRIVACY-MODEL.md](PRIVACY-MODEL.md) and the canonical [contracts model](https://github.com/stealthbridge-labs/stealthbridge-contracts/blob/main/PRIVACY-MODEL.md).
@@ -73,16 +82,31 @@ The app must say this, and nothing stronger, wherever it talks about privacy. Th
 
 | Route | Who | What it shows |
 | --- | --- | --- |
-| `/` | Everyone | One public page: how a private payment works (shield, send, withdraw), what the network can see, who it's for, principles, questions |
-| `/login` | Everyone | Connect a Stellar wallet and sign in |
+| `/` | Everyone | Home: how a private payment works, what the network can see, who it's for |
+| `/send`, `/business`, `/developers` | Everyone | Product pages for people, businesses and developers |
+| `/privacy` | Everyone | What a private payment hides and what stays public |
+| `/proof` | Everyone | Which Testnet contracts the app uses, whether their code matches the checked version, and the latest public check results |
+| `/status` | Everyone | Live status of the API, private payments, the history service, the relay and Stellar Testnet RPC |
+| `/docs` | Everyone | Guides for Testnet payments, recovery, approving a payout and the SDK |
+| `/login`, `/login/passkey` | Everyone | Sign in with a Stellar wallet, or with a passkey |
+| `/recovery` | Everyone | Open your private balance on a new device |
+| `/join` | Everyone (sign-in asked on the page) | Accept an invitation to a business |
+| `/disclosure` | Everyone | Open a payments file a business chose to show you |
 | `/app` | Signed in | Balance: private (after you unlock it on this device) and public (read from Stellar Testnet) |
 | `/app/send`, `/app/shield`, `/app/withdraw` | Signed in | Send privately, add funds, move funds to your public balance (EURC or USDC): review of what is private and public, honest proof progress, receipt after confirmation |
 | `/app/receive` | Signed in | Your Stellar address, your private address, and turning on private receiving (a public registration) |
-| `/app/activity` | Signed in | Private payments and receipts, only after the chain confirms them |
-| `/app/business`, `/app/business/[id]` | Signed in | Register a business, organisations you belong to, team and invitations |
+| `/app/activity`, `/app/activity/[id]` | Signed in | Private payments and receipts, only after the chain confirms them |
+| `/app/cash` | Signed in | Cash in and out through Stellar's test anchor (public, not private) |
+| `/app/move` | Signed in | Move funds from a previous pool deployment to the current one (public steps shown first) |
+| `/app/passkey/new` | Signed in | Create a passkey account, with your wallet or a recovery key as guardian |
 | `/app/recipients` | Signed in | Saved recipients (address checked against the network, never claimed as ownership) |
-| `/app/privacy` | Signed in | Redirects to the Privacy section of Settings |
-| `/app/settings` | Signed in | Four pages: Account, Security and recovery, Privacy, Sessions (system status is linked from the sidebar) |
+| `/app/business`, `/app/business/new` | Signed in | Your businesses; create one |
+| `/app/business/[id]` | Member | Business overview |
+| `/app/business/[id]/payouts`, `/app/business/[id]/payouts/auditor` | Member | Payout requests (also from a CSV file); a file of chosen payments for an auditor |
+| `/app/business/[id]/approvals` | Member (approving needs the approver role) | Approve or reject payouts and pay approved ones; the team treasury |
+| `/app/business/[id]/team`, `/app/business/[id]/profile`, `/app/business/[id]/developers` | Member | Team and invitations; business profile; API keys and webhooks |
+| `/app/settings`, `/app/settings/security`, `/app/settings/privacy`, `/app/settings/sessions` | Signed in | Account, Security and recovery, Privacy, Sessions |
+| `/app/privacy` | Signed in | Redirects to `/app/settings/privacy` |
 
 The Personal workspace navigation holds only **Balance, Send, Receive, Activity** and Settings. Saved recipients are reached from Send. Once the wallet belongs to a business, a workspace switcher offers Personal and each business (Overview, Payouts, Approvals, Team, Business profile, Developers). On phones the bottom tab bar shows the first four and a More menu.
 
@@ -138,33 +162,41 @@ BFF routes in `src/app/api/`:
 | Route | Purpose |
 | --- | --- |
 | `auth/challenge`, `auth/verify`, `auth/session`, `auth/logout` | Wallet sign-in and session |
-| `account/profile`, `account/directory` | Profile preferences; organisations you belong to |
+| `account/profile`, `account/directory`, `account/sessions` | Profile preferences; organisations you belong to; signed-in sessions |
 | `account/business-onboarding`, `account/team-invites`, `account/organizations/[id]/team` | Business registration, invitations, team |
 | `account/beneficiaries` | Saved recipients |
+| `account/anchor-transfers` | Cash-in and cash-out ids and statuses |
+| `business/payouts` | Payout requests, approvals and the paying claim |
+| `business/api-credentials`, `business/webhooks`, `business/webhooks/deliveries`, `business/webhooks/test` | API keys and webhooks |
 | `relay/tokens` | Anonymous tokens for the relays, which the page then calls without its session |
-| `public/classic-recipient/[address]`, `public/recipient/[address]` | Does this Stellar account or contract exist? Never ownership |
+| `diagnostics/features` | What the backend can run |
+| `public/classic-recipient/[address]` | Does this Stellar account exist? Never ownership |
 
 ## Project layout
 
 ```text
 src/
   app/
-    page.tsx                public page (components/home.tsx)
-    login/                  wallet sign-in
-    app/                    signed-in screens (send, receive, activity, business, recipients, privacy, settings)
+    page.tsx                home page (components/home.tsx)
+    send/, business/, developers/, privacy/, proof/, status/, docs/   public pages
+    login/, recovery/, join/, disclosure/   sign-in (wallet or passkey), recovery, invitations, auditor files
+    app/                    signed-in screens: balance, send, shield, withdraw, receive, activity, cash, move,
+                            passkey, recipients, business (overview, payouts, approvals, team, profile, developers), settings
     api/                    BFF route handlers
     design-system.css       tokens and component styles (DESIGN.md)
     globals.css                  Tailwind 4 @theme tokens and the sb-* component layer
   components/
-    app/                    dashboard, receive, activity, recipients, private-rail-status
-    business/               business workspace
+    app/                    balance, payment flows (send, shield, withdraw, cash, move), receive, activity, recipients
+    business/               business workspace: payouts, approvals, treasury, auditor files, team, developers
+    passkey/                passkey onboarding and recovery
+    settings/               account, security, privacy, sessions
     site/                   public header, footer, sections, hero motion
     ui/                     local shadcn-compatible primitives
   lib/                      session, BFF signing, validators for backend responses, wallet kit wiring
 tests/
   *.test.mjs                node tests (validators, BFF contracts, navigation, copy rules)
   browser/*.spec.ts         Playwright (public page, sign-in, app screens, recipients, motion)
-scripts/                    landing and SEO verification, read-only customer smoke
+scripts/                    landing and SEO checks, customer smoke, Testnet app and wallet runs, live-site checks
 ```
 
 ## Getting started
@@ -182,7 +214,7 @@ export STEALTHBRIDGE_ACCOUNT_BRIDGE_SECRET=…                 # same value the 
 npm run dev                                                   # http://localhost:3000
 ```
 
-Install a Stellar wallet extension (Freighter, xBull, …), switch it to **Testnet**, fund the account with [Friendbot](https://laboratory.stellar.org/#account-creator?network=test) if you like, and sign in.
+Install any Stellar wallet extension (Varial, formerly Freighter, xBull, LOBSTR, …; the full list is under [Signing in](#signing-in-with-any-stellar-wallet)), switch it to **Testnet**, fund the account with [Friendbot](https://laboratory.stellar.org/#account-creator?network=test) if you like, and sign in.
 
 ## Configuration and feature flags
 
@@ -226,8 +258,8 @@ The full gate, also run in CI: typecheck, lint, build, landing, SEO, node tests,
 
 ## Tests
 
-- **Node (34):** response validators for every backend shape, BFF signing and refusal rules, navigation limited to the MVP screens, removed screens stay removed, and customer copy never says payments are public-only or privacy is permanently unavailable.
-- **Playwright (29):** the public page's privacy statements and keyboard-operable questions; removed pages return 404; sign-in with a real Ed25519 key over SEP-53 and over the challenge transaction (forged and cross-origin attempts fail); signed-in screens show only session data; recipients validation; phone layouts without horizontal scroll; reduced motion.
+- **Node (`tests/*.test.mjs`):** response validators for every backend shape, BFF signing and refusal rules, navigation limited to the MVP screens, removed screens stay removed, and customer copy never says payments are public-only or privacy is permanently unavailable.
+- **Playwright (`tests/browser/*.spec.ts`):** the public page's privacy statements and keyboard-operable questions; removed pages return 404; sign-in with a real Ed25519 key over SEP-53 and over the challenge transaction (forged and cross-origin attempts fail); signed-in screens show only session data; recipients validation; phone layouts without horizontal scroll; reduced motion.
 
 Browser tests mock backend responses with fixtures that live only in tests. No runtime screen uses fake data.
 
@@ -257,7 +289,7 @@ Every push to `main` deploys to Vercel production at [stealthbridge.vercel.app](
 - Real SDK and backend data only: no mocks, demo balances or simulated success in runtime screens.
 - Nothing is "sent" or "confirmed" until the chain confirms it; status comes from observed chain state.
 - A private payment never falls back silently to a public one.
-- Every privacy statement is true, including that deposits, withdrawals and (in Phase 1) the submitting address are public.
+- Every privacy statement is true, including that deposits, withdrawals and the submitting address are public (with Hide my address, a shared relay account is the submitter instead).
 - Shielded keys, notes, witnesses and proofs stay in the browser.
 - Proof generation shows honest progress.
 
@@ -265,7 +297,7 @@ More in [PRODUCT.md](PRODUCT.md) and [AGENTS.md](AGENTS.md).
 
 ## Roadmap
 
-Phase 1 completes the Personal journey across wallet connection, shielded identity, deposit, private in-pool send, receive/scan, withdrawal, activity and receipts. Each screen must reflect an implemented SDK/backend capability and observed chain evidence. The first release must disclose that the submitting address, time, fee payer and pool are public, while the in-pool recipient and amount are hidden. See [ROADMAP.md](ROADMAP.md).
+The Personal journey (wallet connection, shielded identity, deposit, private in-pool send, receive and scan, withdrawal, activity and receipts) runs on Testnet. Each screen must reflect an implemented SDK and backend capability and observed chain evidence, and must say that the submitting address, time, fee payer and pool are public while the in-pool recipient and amount are hidden. Mainnet needs an audited pool, a larger trusted setup and an owner decision first. See [ROADMAP.md](ROADMAP.md).
 
 ## Contributing, security, license
 
